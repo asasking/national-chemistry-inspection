@@ -27,7 +27,7 @@ def upload_centers_csv(request):
             for row in reader:
                 name = row.get('name')
                 center_number = row.get('Center_number')
-                registered_candidates = row.get('registered_candidates', 0)
+                # registered_candidates = row.get('registered_candidates', 0)
 
                 if not name or not center_number:
                     errors.append(f"Missing required fields in row: {row}")
@@ -38,14 +38,14 @@ def upload_centers_csv(request):
                         Center_number=center_number,
                         defaults={
                             'name': name,
-                            'registered_candidates': registered_candidates
+                            # 'registered_candidates': registered_candidates
                         }
                     )
                     if created:
                         created_centers += 1
                     else:
                         center.name = name
-                        center.registered_candidates = registered_candidates
+                        # center.registered_candidates = registered_candidates
                         center.save()
                         updated_centers += 1
                 except Exception as e:
@@ -57,11 +57,11 @@ def upload_centers_csv(request):
                 request,
                 f'Successfully uploaded {created_centers} new centers and updated {updated_centers} existing centers'
             )
-            return HttpResponseRedirect(reverse('upload_centers'))
+            return HttpResponseRedirect(reverse('core:upload_centers'))
 
         except Exception as e:
             messages.error(request, f'Error processing file: {str(e)}')
-            return HttpResponseRedirect(reverse('upload_centers'))
+            return HttpResponseRedirect(reverse('core:upload_centers'))
 
     # GET request - display the upload form
     context = {
