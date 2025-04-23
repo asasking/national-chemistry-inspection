@@ -23,10 +23,14 @@ class InspectionRoom(models.Model):
 #     inspector = models.ForeignKey(Inspector, on_delete=models.CASCADE)    
 #     room = models.ForeignKey(InspectionRoom, on_delete=models.CASCADE)
 
+
+''' the best practice will involve the inspector assignment only for now'''
 # class InspectionSupervisor(models.Model):
 #     inspector = models.ForeignKey(Inspector, on_delete=models.CASCADE)
 #     center = models.ForeignKey(InspectionCenter, on_delete=models.CASCADE)
 '''and so on models will be placed here after the approval of the system'''
+
+
 class Subject(models.Model):
     name = models.CharField(max_length=100, unique=True)
     code = models.IntegerField(unique=True)
