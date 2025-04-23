@@ -75,3 +75,8 @@ def upload_inspection_data(request):
 
 
 
+# a sample of excel based view for processing the template with multiple submissions 
+# each inspection session will be  handled in a excel like sheet .. 
+
+# the template will be created in the templates folder and will be used to create the view
+
