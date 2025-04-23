@@ -11,12 +11,12 @@ def upload_centers_csv(request):
     if request.method == 'POST':
         if 'file' not in request.FILES:
             messages.error(request, 'No file provided')
-            return HttpResponseRedirect(reverse('upload_centers'))
+            return HttpResponseRedirect(reverse('core:upload_centers'))
 
         file = request.FILES['file']
         if not file.name.endswith('.csv'):
             messages.error(request, 'Only CSV files are allowed')
-            return HttpResponseRedirect(reverse('upload_centers'))
+            return HttpResponseRedirect(reverse('core:upload_centers'))
 
         try:
             reader = csv.DictReader(file.read().decode('utf-8').splitlines())
@@ -68,4 +68,4 @@ def upload_centers_csv(request):
         'title': 'Upload Centers CSV',
         'centers_count': Center.objects.count()
     }
-    return render(request, 'core/upload_centers.html', context)
+    return render(request, 'upload_centers.html', context)
