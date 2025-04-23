@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'accounts',  # Your accounts app
     'allauth',
     'allauth.account',
+    'rest_framework',
 
 
 
