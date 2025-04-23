@@ -22,6 +22,10 @@ class Subject(models.Model):
     def __str__(self):
         return self.name
     
+    class Meta:
+        ordering = ['name'] 
+        unique_together = ('name', 'code')
+    
 class Session(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
     name = models.CharField(max_length=100, unique=True)
