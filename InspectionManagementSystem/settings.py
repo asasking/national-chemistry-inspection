@@ -37,6 +37,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sites',
+    'core',  # Your core app    
+    'inspection',  # Your inspection app
+    'accounts',  # Your accounts app
+    'allauth',
+    'allauth.account',
+
+
+
 ]
 
 MIDDLEWARE = [
@@ -47,7 +56,19 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "allauth.account.middleware.AccountMiddleware",
 ]
+
+AUTHENTICATION_BACKENDS = [
+    
+    # Needed to login by username in Django admin, regardless of `allauth`
+    'django.contrib.auth.backends.ModelBackend',
+
+    # `allauth` specific authentication methods, such as login by email
+    'allauth.account.auth_backends.AuthenticationBackend',
+    
+]
+
 
 ROOT_URLCONF = 'InspectionManagementSystem.urls'
 
@@ -120,3 +141,8 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+# ...existing code...
+MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
+# ...existing code...
+
+SITE_ID = 1
