@@ -69,3 +69,12 @@ def upload_centers_csv(request):
         'centers_count': Center.objects.count()
     }
     return render(request, 'upload_centers.html', context)
+
+
+
+# In this code, we have added error handling for missing required fields and exceptions during the processing of each row.
+
+
+
+# here registration endpoints will be handled to match the registration details for the specific center and the specific subject
+# and the specific exam session
