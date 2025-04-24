@@ -10,7 +10,7 @@ class ExamClass(models.Model):
 class Center(models.Model):
     name = models.CharField(max_length=100)
     Center_number = models.CharField(max_length=100, unique=True)
-    # registered_candidates = models.IntegerField(default=0)
+    
 
     def __str__(self):
         return self.name
@@ -40,11 +40,12 @@ class CenterRegistration(models.Model):
     exam_class = models.ForeignKey(ExamClass, on_delete=models.CASCADE)
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
     registered_candidates = models.PositiveIntegerField(default=0)
+    exam_year = models.PositiveIntegerField(default=2025)  # e.g., 2023
     registration_date = models.DateTimeField(auto_now_add=True)
     last_updated = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ('center', 'exam_class', 'subject')
+        unique_together = ('center', 'exam_class', 'subject', 'exam_year')
         ordering = ['center', 'exam_class', 'subject']
 
     def __str__(self):
