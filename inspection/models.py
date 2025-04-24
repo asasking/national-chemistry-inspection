@@ -7,6 +7,8 @@ class InspectionCenter(models.Model):
 
     name = models.CharField(max_length=100, unique=True)
     location = models.CharField(max_length=255)
+
+    
 class InspectionRoom(models.Model):
     name = models.CharField(max_length=100, unique=True)
     center = models.ForeignKey(InspectionCenter, on_delete=models.CASCADE)
