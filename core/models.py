@@ -5,7 +5,8 @@ class ExamClass(models.Model):
     name = models.CharField(max_length=50, unique=True)  # e.g., "Form 4", "Form 6"
     exam_code = models.CharField(max_length=10, unique=True)  # e.g., "CSEE", "ACSEE"
     
-
+    def __str__(self):
+        return self.name + " (" + self.exam_code + ")"
 
 class Center(models.Model):
     name = models.CharField(max_length=100)

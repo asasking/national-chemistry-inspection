@@ -42,10 +42,12 @@
 
                 <div class="mb-3">
                     <label for="subject" class="form-label">Subject</label>
-                    <select class="form-select" id="subject" name="subject" required>
+                    <select class="form-select" id="subject" name="subject" required disabled>
                         <option value="">Select Subject</option>
-                        <!-- This will be populated via JavaScript -->
                     </select>
+                    <div id="subjectHelp" class="form-text text-muted">
+                        Select an exam class first
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Validate Center</button>
@@ -54,14 +56,59 @@
     </div>
 </div>
 
+{% endblock %}
+
 {% block extra_js %}
 <script>
-    // Add JavaScript to populate subjects based on exam class selection
-    document.getElementById('exam_class').addEventListener('change', function() {
-        const examClassId = this.value;
-        // You'll need to implement an API endpoint to get subjects for the exam class
-        // This is a placeholder for that functionality
-    });
+document.addEventListener('DOMContentLoaded', function() {
+    const examClassSelect = document.getElementById('exam_class');
+    const subjectSelect = document.getElementById('subject');
+    const examYearInput = document.getElementById('exam_year');
+    const subjectHelp = document.getElementById('subjectHelp');
+
+    function loadSubjects() {
+        const examClassId = examClassSelect.value;
+        const examYear = examYearInput.value;
+
+        if (!examClassId) {
+            subjectSelect.disabled = true;
+            subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+            subjectHelp.textContent = 'Select an exam class first';
+            return;
+        }
+
+        subjectHelp.textContent = 'Loading subjects...';
+        subjectSelect.disabled = true;
+
+        fetch(`/inspection/api/subjects-by-exam-class/?exam_class_id=${examClassId}&exam_year=${examYear}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+                data.subjects.forEach(subject => {
+                    const option = document.createElement('option');
+                    option.value = subject.id;
+                    option.textContent = `${subject.name} (${subject.code})`;
+                    subjectSelect.appendChild(option);
+                });
+
+                subjectSelect.disabled = false;
+                subjectHelp.textContent = data.subjects.length ? 
+                    'Select a subject' : 
+                    'No subjects found for this exam class';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                subjectHelp.textContent = 'Error loading subjects. Please try again.';
+                subjectSelect.disabled = true;
+            });
+    }
+
+    examClassSelect.addEventListener('change', loadSubjects);
+    examYearInput.addEventListener('change', loadSubjects);
+});
 </script>
-{% endblock %}
 {% endblock %}

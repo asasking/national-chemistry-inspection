@@ -226,3 +226,40 @@ def validate_inspection_center(request):
         'current_year': 2025  # You might want to make this dynamic
     }
     return render(request, 'validate_inspection_center.html', context)
+
+
+
+from django.http import JsonResponse
+# from django.db.models import Distinct not needded for now
+from core.models import CenterRegistration
+
+def get_subjects_by_exam_class(request):
+    exam_class_id = request.GET.get('exam_class_id')
+    exam_year = request.GET.get('exam_year', 2025)
+
+    if not exam_class_id:
+        return JsonResponse({'error': 'Exam class ID is required'}, status=400)
+
+    try:
+        # Get unique subjects that have registrations for this exam class and year
+        subjects = CenterRegistration.objects.filter(
+            exam_class_id=exam_class_id,
+            exam_year=exam_year
+        ).values(
+            'subject_id',
+            'subject__name',
+            'subject__code'
+        ).distinct()
+
+        subject_list = [
+            {
+                'id': subject['subject_id'],
+                'name': subject['subject__name'],
+                'code': subject['subject__code']
+            }
+            for subject in subjects
+        ]
+
+        return JsonResponse({'subjects': subject_list})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=400)
