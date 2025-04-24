@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.http import HttpResponseRedirect
 import csv
 from django.views.decorators.http import require_http_methods
-from .models import InspectionCenter, InspectionRoom
+from .models import InspectionCenter, InspectionRoom, Subject, Session
 
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
@@ -74,9 +74,70 @@ def upload_inspection_data(request):
     return render(request, 'upload_inspection_data.html', context)
 
 
+@require_http_methods(['GET', 'POST'])
+def upload_subjects_sessions(request):
+    if request.method == 'POST':
+        if 'file' not in request.FILES:
+            messages.error(request, 'No file provided')
+            return HttpResponseRedirect(reverse('inspection:upload_subjects_sessions'))
 
-# a sample of excel based view for processing the template with multiple submissions 
-# each inspection session will be  handled in a excel like sheet .. 
+        file = request.FILES['file']
+        if not file.name.endswith('.csv'):
+            messages.error(request, 'Only CSV files are allowed')
+            return HttpResponseRedirect(reverse('inspection:upload_subjects_sessions'))
 
-# the template will be created in the templates folder and will be used to create the view
+        try:
+            reader = csv.DictReader(file.read().decode('utf-8').splitlines())
+            created_subjects = 0
+            created_sessions = 0
+            errors = []
+
+            for row in reader:
+                subject_name = row.get('subject_name')
+                subject_code = row.get('subject_code')
+                session_name = row.get('session_name')
+
+                if not all([subject_name, subject_code, session_name]):
+                    errors.append(f"Missing required fields in row: {row}")
+                    continue
+
+                try:
+                    # Create or get the subject
+                    subject, subject_created = Subject.objects.get_or_create(
+                        code=subject_code,
+                        defaults={'name': subject_name}
+                    )
+                    if subject_created:
+                        created_subjects += 1
+
+                    # Create the session
+                    session, session_created = Session.objects.get_or_create(
+                        subject=subject,
+                        name=session_name
+                    )
+                    if session_created:
+                        created_sessions += 1
+
+                except Exception as e:
+                    errors.append(f"Error processing row {row}: {str(e)}")
+
+            if errors:
+                messages.warning(request, f'Upload completed with {len(errors)} errors')
+            messages.success(
+                request,
+                f'Successfully created {created_subjects} subjects and {created_sessions} sessions'
+            )
+            return HttpResponseRedirect(reverse('inspection:upload_subjects_sessions'))
+
+        except Exception as e:
+            messages.error(request, f'Error processing file: {str(e)}')
+            return HttpResponseRedirect(reverse('inspection:upload_subjects_sessions'))
+
+    # GET request - display the upload form
+    context = {
+        'title': 'Upload Subjects and Sessions',
+        'subjects_count': Subject.objects.count(),
+        'sessions_count': Session.objects.count()
+    }
+    return render(request, 'inspection/upload_subjects_sessions.html', context)
 
