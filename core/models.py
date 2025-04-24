@@ -1,6 +1,10 @@
 from django.db import models
 
 # Create your models here.
+class ExamClass(models.Model):
+    name = models.CharField(max_length=50, unique=True)  # e.g., "Form 4", "Form 6"
+    exam_code = models.CharField(max_length=10, unique=True)  # e.g., "CSEE", "ACSEE"
+    
 
 
 class Center(models.Model):
