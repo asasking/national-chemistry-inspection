@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Validate Inspection Center</h2>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="center_name" class="form-label">Center Name</label>
+                    <input type="text" class="form-control" id="center_name" name="center_name" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="exam_year" class="form-label">Exam Year</label>
+                    <input type="number" class="form-control" id="exam_year" name="exam_year" 
+                           value="{{ current_year }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="exam_class" class="form-label">Exam Class</label>
+                    <select class="form-select" id="exam_class" name="exam_class" required>
+                        <option value="">Select Exam Class</option>
+                        {% for exam_class in exam_classes %}
+                        <option value="{{ exam_class.id }}">{{ exam_class.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="subject" class="form-label">Subject</label>
+                    <select class="form-select" id="subject" name="subject" required>
+                        <option value="">Select Subject</option>
+                        <!-- This will be populated via JavaScript -->
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Validate Center</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // Add JavaScript to populate subjects based on exam class selection
+    document.getElementById('exam_class').addEventListener('change', function() {
+        const examClassId = this.value;
+        // You'll need to implement an API endpoint to get subjects for the exam class
+        // This is a placeholder for that functionality
+    });
+</script>
+{% endblock %}
+{% endblock %}
