@@ -7,7 +7,11 @@ class InspectionCenter(models.Model):
 
     name = models.CharField(max_length=100, unique=True)
     location = models.CharField(max_length=255)
-
+    exam_year = models.PositiveIntegerField(default=2025)  # e.g., 2023
+    exam_class = models.ForeignKey('core.ExamClass', on_delete=models.CASCADE, related_name='exam_class_inspected', null=True, blank=True)
+    # exam_class = models.ForeignKey(ExamClass, on_delete=models.CASCADE, related_name='inspection_centers')
+    # if the single subject is inspected per inspection center then i have assumed so
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspected', null=True, blank=True) 
 
 class InspectionRoom(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -40,3 +44,10 @@ class Session(models.Model):
     class Meta:
         ordering = ['name']
     unique_together = ('subject', 'name')
+
+
+
+# the main class for the inspection session will be here:
+
+class InspectionSession(models.Model):
+    pass
