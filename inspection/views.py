@@ -233,6 +233,38 @@ from django.http import JsonResponse
 # from django.db.models import Distinct not needded for now
 from core.models import CenterRegistration
 
+# def get_subjects_by_exam_class(request):
+#     exam_class_id = request.GET.get('exam_class_id')
+#     exam_year = request.GET.get('exam_year', 2025)
+
+#     if not exam_class_id:
+#         return JsonResponse({'error': 'Exam class ID is required'}, status=400)
+
+#     try:
+#         # Get unique subjects that have registrations for this exam class and year
+#         subjects = CenterRegistration.objects.filter(
+#             exam_class_id=exam_class_id,
+#             exam_year=exam_year
+#         ).values(
+#             'subject_id',
+#             'subject__name',
+#             'subject__code'
+#         ).distinct()
+
+#         subject_list = [
+#             {
+#                 'id': subject['subject_id'],
+#                 'name': subject['subject__name'],
+#                 'code': subject['subject__code']
+#             }
+#             for subject in subjects
+#         ]
+
+#         return JsonResponse({'subjects': subject_list})
+#     except Exception as e:
+#         return JsonResponse({'error': str(e)}, status=400)
+
+
 def get_subjects_by_exam_class(request):
     exam_class_id = request.GET.get('exam_class_id')
     exam_year = request.GET.get('exam_year', 2025)
@@ -241,7 +273,7 @@ def get_subjects_by_exam_class(request):
         return JsonResponse({'error': 'Exam class ID is required'}, status=400)
 
     try:
-        # Get unique subjects that have registrations for this exam class and year
+        # Get unique subjects using values() and distinct() on subject fields only
         subjects = CenterRegistration.objects.filter(
             exam_class_id=exam_class_id,
             exam_year=exam_year
@@ -249,17 +281,22 @@ def get_subjects_by_exam_class(request):
             'subject_id',
             'subject__name',
             'subject__code'
-        ).distinct()
+        ).distinct('subject_id')  # This ensures we get unique subjects only
 
-        subject_list = [
-            {
-                'id': subject['subject_id'],
-                'name': subject['subject__name'],
-                'code': subject['subject__code']
-            }
-            for subject in subjects
-        ]
+        # Alternative approach if your database doesn't support distinct on specific fields
+        seen_subjects = set()
+        unique_subjects = []
+        
+        for subject in subjects:
+            subject_id = subject['subject_id']
+            if subject_id not in seen_subjects:
+                seen_subjects.add(subject_id)
+                unique_subjects.append({
+                    'id': subject_id,
+                    'name': subject['subject__name'],
+                    'code': subject['subject__code']
+                })
 
-        return JsonResponse({'subjects': subject_list})
+        return JsonResponse({'subjects': unique_subjects})
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=400)
