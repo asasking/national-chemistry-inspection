@@ -4,8 +4,8 @@ from django.urls import reverse
 from django.http import HttpResponseRedirect
 import csv
 from django.views.decorators.http import require_http_methods
-from .models import InspectionCenter, InspectionRoom, Subject, Session
-
+from .models import InspectionCenter, InspectionRoom, Session
+from core.models import Subject
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
     if request.method == 'POST':

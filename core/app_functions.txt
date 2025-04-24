@@ -1,1 +1,2 @@
-This application will be responsible to handle the processing of all 
+This application will be responsible to handle the processing of all
+the required information that is the 

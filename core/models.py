@@ -15,6 +15,37 @@ class Center(models.Model):
     def __str__(self):
         return self.name
     
-    unique_together = ('name', 'Center_number')
+    
     class Meta:
         ordering = ['name']
+        unique_together = ('name', 'Center_number')
+
+
+class Subject(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    code = models.IntegerField(unique=True)
+
+    def __str__(self):
+        return self.name
+    
+    class Meta:
+        ordering = ['name'] 
+    unique_together = ('name', 'code')
+    
+
+
+
+class CenterRegistration(models.Model):
+    center = models.ForeignKey(Center, on_delete=models.CASCADE, related_name='registrations')
+    exam_class = models.ForeignKey(ExamClass, on_delete=models.CASCADE)
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
+    registered_candidates = models.PositiveIntegerField(default=0)
+    registration_date = models.DateTimeField(auto_now_add=True)
+    last_updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('center', 'exam_class', 'subject')
+        ordering = ['center', 'exam_class', 'subject']
+
+    def __str__(self):
+        return f"{self.center.name} - {self.subject.name} ({self.exam_class.name}): {self.registered_candidates} candidates"
