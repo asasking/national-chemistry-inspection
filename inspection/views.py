@@ -1,11 +1,11 @@
 from django.shortcuts import render
 from django.contrib import messages
 from django.urls import reverse
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 import csv
 from django.views.decorators.http import require_http_methods
 from .models import InspectionCenter, InspectionRoom, Session
-from core.models import Subject
+from core.models import Subject, ExamClass
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
     if request.method == 'POST':
@@ -141,3 +141,88 @@ def upload_subjects_sessions(request):
     }
     return render(request, 'inspection/upload_subjects_sessions.html', context)
 
+
+
+
+
+
+'''almost the inspection views starts here'''
+
+@require_http_methods(['GET', 'POST'])
+def validate_inspection_center(request):
+    if request.method == 'POST':
+        # Get form data
+        center_name = request.POST.get('center_name')
+        exam_year = request.POST.get('exam_year')
+        exam_class_id = request.POST.get('exam_class')
+        subject_id = request.POST.get('subject')
+
+        try:
+            # Convert to proper types
+            exam_year = int(exam_year)
+            exam_class_id = int(exam_class_id)
+            subject_id = int(subject_id)
+
+            # Try to get the inspection center
+            inspection_center = InspectionCenter.objects.filter(
+                name=center_name,
+                exam_year=exam_year,
+                exam_class_id=exam_class_id,
+                subject_id=subject_id
+            ).first()
+
+            if not inspection_center:
+                messages.error(
+                    request, 
+                    'No inspection center found with these details. Please verify your information.'
+                )
+                return render(request, 'validate_inspection_center.html', {
+                    'exam_classes': ExamClass.objects.all(),
+                    'error': True
+                })
+
+            # Validate if the center is properly registered for this subject
+            try:
+                registration = inspection_center.center.registrations.get(
+                    exam_class_id=exam_class_id,
+                    subject_id=subject_id,
+                    exam_year=exam_year
+                )
+                
+                messages.success(
+                    request, 
+                    f'Details verified. Center has {registration.registered_candidates} registered candidates.'
+                )
+                # later redirect to the inspection sheet or session page
+                # return HttpResponseRedirect(reverse('inspection:session_page', args=[registration.id]))
+
+            except Exception as e:
+                messages.warning(
+                    request,
+                    'This center is not registered for the specified subject in this exam class.'
+                )
+                return render(request, 'validate_inspection_center.html', {
+                    'exam_classes': ExamClass.objects.all(),
+                    'error': True
+                })
+
+        except ValueError:
+            messages.error(request, 'Invalid data provided. Please check your inputs.')
+            return render(request, 'validate_inspection_center.html', {
+                'exam_classes': ExamClass.objects.all(),
+                'error': True
+            })
+        
+        except Exception as e:
+            messages.error(request, f'An error occurred: {str(e)}')
+            return render(request, 'validate_inspection_center.html', {
+                'exam_classes': ExamClass.objects.all(),
+                'error': True
+            })
+
+    # GET request - show the form
+    context = {
+        'exam_classes': ExamClass.objects.all(),
+        'current_year': 2025  # You might want to make this dynamic
+    }
+    return render(request, 'validate_inspection_center.html', context)
