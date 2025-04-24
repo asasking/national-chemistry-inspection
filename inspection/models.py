@@ -40,10 +40,11 @@ class InspectionRoom(models.Model):
 class Session(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
     name = models.CharField(max_length=100, unique=True)
+    code = models.CharField(max_length=10, unique=True, blank=True, null=True)  # e.g 3A
 
     class Meta:
         ordering = ['name']
-    unique_together = ('subject', 'name')
+    unique_together = ('subject', 'name', 'code')
 
 
 
