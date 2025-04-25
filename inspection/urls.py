@@ -8,4 +8,5 @@ urlpatterns = [
     path('upload-subjects-sessions/', views.upload_subjects_sessions, name='upload_subjects_sessions'),
     path('validate-center/', views.validate_inspection_center, name='validate_inspection_center'),
     path('api/subjects-by-exam-class/', views.get_subjects_by_exam_class, name='subjects_by_exam_class'),
+    path('sessions/', views.handle_inspection_session, name='handle_inspection_session'),
 ]

@@ -1,11 +1,15 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.urls import reverse
 from django.http import HttpResponse, HttpResponseRedirect
 import csv
 from django.views.decorators.http import require_http_methods
-from .models import InspectionCenter, InspectionRoom, Session
+from .models import InspectionCenter, InspectionRoom, Session, InspectionSession
 from core.models import Subject, ExamClass
+
+
+from .forms import InspectionSessionFormSet
+
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
     if request.method == 'POST':
@@ -170,14 +174,15 @@ def validate_inspection_center(request):
                 exam_class_id=exam_class_id,
                 subject_id=subject_id
             ).first()
+            if inspection_center:
 
-
-            messages.success(
-                    request, 
-                    f'Details verified. Soon redirected to the inspection session handling.'
+                request.session['validated_inspection_center_id'] = inspection_center.id
+                messages.success(
+                    request,
+                    f'Details verified. Redirecting to the inspection session handling.'
                 )
-                # later redirect to the inspection sheet or session page
-                # return HttpResponseRedirect(reverse('inspection:session_page', args=[registration.id]))
+                # Redirect to the inspection session handling view
+                return redirect(reverse('inspection:handle_inspection_session'))
 
 
             if not inspection_center:
@@ -190,31 +195,7 @@ def validate_inspection_center(request):
                     'error': True
                 })
 
-            # Validate if the center is properly registered for this subject
-            # try:
-            #     registration = inspection_center.get(
-            #         exam_class_id=exam_class_id,
-            #         subject_id=subject_id,
-            #         exam_year=exam_year
-            #     )
-                
-            #     messages.success(
-            #         request, 
-            #         f'Details verified. Center has {registration.registered_candidates} registered candidates.'
-            #     )
-            #     # later redirect to the inspection sheet or session page
-            #     # return HttpResponseRedirect(reverse('inspection:session_page', args=[registration.id]))
-
-            # except Exception as e:
-            #     messages.warning(
-            #         request,
-            #         'This center is not registered for the specified subject in this exam class.'
-            #     )
-            #     return render(request, 'validate_inspection_center.html', {
-            #         'exam_classes': ExamClass.objects.all(),
-            #         'error': True
-            #     })
-            # the commented session above is not needed for now
+            # Redirect to the inspection session handling page
         except ValueError:
             messages.error(request, 'Invalid data provided. Please check your inputs.')
             return render(request, 'validate_inspection_center.html', {
@@ -275,6 +256,45 @@ def get_subjects_by_exam_class(request):
 
 
 
+
+
+
+
+def handle_inspection_session(request):
+    inspection_center_id = request.session.get('validated_inspection_center_id')
+    if not inspection_center_id:
+        messages.error(request, 'Invalid session. Please validate the inspection center again.')
+        return redirect(reverse('inspection:validate_inspection_center'))
+
+    inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+
+    if request.method == 'POST':
+        formset = InspectionSessionFormSet(request.POST)
+        if formset.is_valid():
+            for form in formset:
+                if form.is_valid() and form.has_changed():
+                    inspection_session = form.save(commit=False)
+                    inspection_session.exam_year = inspection_center.exam_year
+                    inspection_session.exam_class = inspection_center.exam_class
+                    inspection_session.subject = inspection_center.subject
+                    # Now save the inspection session
+                    inspection_session.save()
+            messages.success(request, 'Inspection sessions submitted successfully.')
+            del request.session['validated_inspection_center_id']
+            # return redirect('some_success_url')
+        else:
+            messages.error(request, 'There were errors in the submitted data.')
+    else:
+        formset = InspectionSessionFormSet(
+            queryset=InspectionSession.objects.none(),
+            form_kwargs={'inspection_center': inspection_center}
+        )
+
+    context = {
+        'inspection_center': inspection_center,
+        'formset': formset,
+    }
+    return render(request, 'inspection_session_sheet.html', context)
 
 # altenative api view to fetch distinct subjects by exam class and year
 # database does not suppport distinct featuture of fetching unique subjects by id
