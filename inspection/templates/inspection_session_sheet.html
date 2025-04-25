@@ -1,61 +1,223 @@
 {% extends 'base.html' %}
 
+{% block extra_css %}
+<style>
+    .inspection-header { background-color: #f8f9fa; padding: 1.5rem; border-radius: 0.25rem; margin-bottom: 1.5rem; }
+    .table-controls { margin-bottom: 1rem; }
+    .form-totals { background-color: #e9ecef; padding: 1rem; border-radius: 0.25rem; margin: 1rem 0; }
+    .table-wrapper { overflow-x: auto; margin-bottom: 1.5rem; }
+    .sticky-header th { position: sticky; top: 0; background: white; z-index: 10; }
+    .invalid-feedback { display: none; color: #dc3545; }
+    .is-invalid ~ .invalid-feedback { display: block; }
+    .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+                      background: rgba(255,255,255,0.8); z-index: 1000; }
+    .loading-spinner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+</style>
+{% endblock %}
+
 {% block content %}
-  <h1>Inspection Session Entry for:</h1>
-  <p><strong>Center Name:</strong> {{ inspection_center.name }}</p>
-  <p><strong>Location:</strong> {{ inspection_center.location }}</p>
-  <p><strong>Exam Year:</strong> {{ inspection_center.exam_year }}</p>
-  <p><strong>Exam Class:</strong> {{ inspection_center.exam_class }}</p>
-  <p><strong>Subject:</strong> {{ inspection_center.subject }}</p>
+<div class="container-fluid py-4">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
 
-  <form method="post">
-    {% csrf_token %}
-    {{ formset.management_form }}
-
-    <table class="table table-bordered">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Inspection Room</th>
-          <th>Exam Center</th>
-          <th>Session Name (if applicable)</th>
-          <th>Session Code (if applicable)</th>
-          <th>Scripts Counted</th>
-          <th>ISAL Present</th>
-          <th>Sitting Plan Present</th>
-          <th>Certificate Present</th>
-          <th>Present (Invigilator Report)</th>
-          <th>Absent (Invigilator Report)</th>
-          <th>Inspector Initials</th>
-          <th>Delete</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for form in formset %}
-          <tr>
-            <td>{{ forloop.counter }}</td>
-            <td>{{ form.inspection_room }}</td>
-            <td>{{ form.exam_center }}</td>
-            <td>{{ form.subject_session.name }}</td>
-            <td>{{ form.subject_session.code }}</td>
-            <td>{{ form.scripts_counted }}</td>
-            <td>{{ form.isal_present }}</td>
-            <td>{{ form.sitting_plan_present }}</td>
-            <td>{{ form.certificate_of_invigilation_present }}</td>
-            <td>{{ form.present }}</td>
-            <td>{{ form.absent }}</td>
-            <td>{{ form.inspector_initials }}</td>
-            <td>{% if form.can_delete %}{{ form.DELETE }}{% endif %}</td>
-          </tr>
+    <!-- Messages -->
+    {% if messages %}
+    <div class="messages mb-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
         {% endfor %}
-      </tbody>
-    </table>
+    </div>
+    {% endif %}
 
-    <button type="submit" class="btn btn-primary">Submit Inspection Sessions</button>
-  </form>
+    <!-- Inspection Header -->
+    <div class="inspection-header">
+        <h2 class="mb-4">Inspection Session Entry</h2>
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-sm">
+                    <tr><th>Center Name:</th><td>{{ inspection_center.name }}</td></tr>
+                    <tr><th>Location:</th><td>{{ inspection_center.location }}</td></tr>
+                    <tr><th>Exam Year:</th><td>{{ inspection_center.exam_year }}</td></tr>
+                    <tr><th>Exam Class:</th><td>{{ inspection_center.exam_class }}</td></tr>
+                    <tr><th>Subject:</th><td>{{ inspection_center.subject }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
 
-  <script>
-    // You might want to add JavaScript here to dynamically add more rows to the formset
-    // for a better "Excel-like" experience.
-  </script>
+    <!-- Form -->
+    <form method="post" id="inspectionForm">
+        {% csrf_token %}
+        {{ formset.management_form }}
+
+        <!-- Form Controls -->
+        <div class="table-controls">
+            <button type="button" class="btn btn-success" id="addRow">
+                <i class="fas fa-plus"></i> Add Row
+            </button>
+            <button type="button" class="btn btn-info ms-2" id="calculateTotals">
+                <i class="fas fa-calculator"></i> Calculate Totals
+            </button>
+        </div>
+
+        <!-- Totals Summary -->
+        <div class="form-totals">
+            <div class="row">
+                <div class="col-md-3">
+                    <strong>Total Scripts:</strong> <span id="totalScripts">0</span>
+                </div>
+                <div class="col-md-3">
+                    <strong>Total Present:</strong> <span id="totalPresent">0</span>
+                </div>
+                <div class="col-md-3">
+                    <strong>Total Absent:</strong> <span id="totalAbsent">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrapper">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="sticky-header">
+                    <tr>
+                        <th>#</th>
+                        <th>Inspection Room</th>
+                        <th>Exam Center</th>
+                        <th>Session Name</th>
+                        <th>Session Code</th>
+                        <th>Scripts Counted</th>
+                        <th>ISAL Present</th>
+                        <th>Sitting Plan Present</th>
+                        <th>Certificate Present</th>
+                        <th>Present</th>
+                        <th>Absent</th>
+                        <th>Inspector Initials</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+                <tbody id="formsetBody">
+                    {% for form in formset %}
+                    <tr class="form-row">
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ form.inspection_room }}</td>
+                        <td>{{ form.exam_center }}</td>
+                        <td>{{ form.subject_session.name }}</td>
+                        <td>{{ form.subject_session.code }}</td>
+                        <td>{{ form.scripts_counted }}</td>
+                        <td>{{ form.isal_present }}</td>
+                        <td>{{ form.sitting_plan_present }}</td>
+                        <td>{{ form.certificate_of_invigilation_present }}</td>
+                        <td>{{ form.present }}</td>
+                        <td>{{ form.absent }}</td>
+                        <td>{{ form.inspector_initials }}</td>
+                        <td>{% if form.can_delete %}{{ form.DELETE }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitButton">
+                <i class="fas fa-save"></i> Submit Inspection Sessions
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const formset = document.getElementById('inspectionForm');
+    const formsetBody = document.getElementById('formsetBody');
+    const totalFormsInput = document.querySelector('[name="form-TOTAL_FORMS"]');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+
+    // Update row numbers
+    function updateRowNumbers() {
+        const rows = formsetBody.getElementsByClassName('form-row');
+        Array.from(rows).forEach((row, index) => {
+            row.cells[0].textContent = index + 1;
+        });
+    }
+
+    // Calculate totals
+    function calculateTotals() {
+        const scripts = Array.from(document.querySelectorAll('[name$="-scripts_counted"]'))
+            .reduce((sum, input) => sum + (parseInt(input.value) || 0), 0);
+        const present = Array.from(document.querySelectorAll('[name$="-present"]'))
+            .reduce((sum, input) => sum + (parseInt(input.value) || 0), 0);
+        const absent = Array.from(document.querySelectorAll('[name$="-absent"]'))
+            .reduce((sum, input) => sum + (parseInt(input.value) || 0), 0);
+
+        document.getElementById('totalScripts').textContent = scripts;
+        document.getElementById('totalPresent').textContent = present;
+        document.getElementById('totalAbsent').textContent = absent;
+    }
+
+    // Add new row
+    document.getElementById('addRow').addEventListener('click', function() {
+        const formCount = parseInt(totalFormsInput.value);
+        const lastRow = formsetBody.querySelector('.form-row:last-child');
+        const newRow = lastRow.cloneNode(true);
+
+        // Update form indices
+        newRow.querySelectorAll('input, select').forEach(input => {
+            input.name = input.name.replace('-' + (formCount - 1) + '-', '-' + formCount + '-');
+            input.id = input.id.replace('-' + (formCount - 1) + '-', '-' + formCount + '-');
+            input.value = '';
+            if (input.type === 'checkbox') input.checked = false;
+        });
+
+        formsetBody.appendChild(newRow);
+        totalFormsInput.value = formCount + 1;
+        updateRowNumbers();
+    });
+
+    // Calculate totals button
+    document.getElementById('calculateTotals').addEventListener('click', calculateTotals);
+
+    // Form validation and submission
+    formset.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Validate required fields
+        const requiredFields = formset.querySelectorAll('input[required]');
+        let isValid = true;
+
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                isValid = false;
+                field.classList.add('is-invalid');
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            alert('Please fill in all required fields');
+            return;
+        }
+
+        // Show loading overlay
+        loadingOverlay.style.display = 'block';
+        
+        // Submit form
+        this.submit();
+    });
+
+    // Initialize
+    calculateTotals();
+});
+</script>
 {% endblock %}
