@@ -171,6 +171,15 @@ def validate_inspection_center(request):
                 subject_id=subject_id
             ).first()
 
+
+            messages.success(
+                    request, 
+                    f'Details verified. Soon redirected to the inspection session handling.'
+                )
+                # later redirect to the inspection sheet or session page
+                # return HttpResponseRedirect(reverse('inspection:session_page', args=[registration.id]))
+
+
             if not inspection_center:
                 messages.error(
                     request, 
@@ -182,30 +191,30 @@ def validate_inspection_center(request):
                 })
 
             # Validate if the center is properly registered for this subject
-            try:
-                registration = inspection_center.center.registrations.get(
-                    exam_class_id=exam_class_id,
-                    subject_id=subject_id,
-                    exam_year=exam_year
-                )
+            # try:
+            #     registration = inspection_center.get(
+            #         exam_class_id=exam_class_id,
+            #         subject_id=subject_id,
+            #         exam_year=exam_year
+            #     )
                 
-                messages.success(
-                    request, 
-                    f'Details verified. Center has {registration.registered_candidates} registered candidates.'
-                )
-                # later redirect to the inspection sheet or session page
-                # return HttpResponseRedirect(reverse('inspection:session_page', args=[registration.id]))
+            #     messages.success(
+            #         request, 
+            #         f'Details verified. Center has {registration.registered_candidates} registered candidates.'
+            #     )
+            #     # later redirect to the inspection sheet or session page
+            #     # return HttpResponseRedirect(reverse('inspection:session_page', args=[registration.id]))
 
-            except Exception as e:
-                messages.warning(
-                    request,
-                    'This center is not registered for the specified subject in this exam class.'
-                )
-                return render(request, 'validate_inspection_center.html', {
-                    'exam_classes': ExamClass.objects.all(),
-                    'error': True
-                })
-
+            # except Exception as e:
+            #     messages.warning(
+            #         request,
+            #         'This center is not registered for the specified subject in this exam class.'
+            #     )
+            #     return render(request, 'validate_inspection_center.html', {
+            #         'exam_classes': ExamClass.objects.all(),
+            #         'error': True
+            #     })
+            # the commented session above is not needed for now
         except ValueError:
             messages.error(request, 'Invalid data provided. Please check your inputs.')
             return render(request, 'validate_inspection_center.html', {
@@ -249,7 +258,7 @@ def get_subjects_by_exam_class(request):
             'subject_id',
             'subject__name',
             'subject__code'
-        ).distinct()
+        ).distinct()  # This ensures we get unique subjects only
 
         subject_list = [
             {

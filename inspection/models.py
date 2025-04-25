@@ -1,11 +1,11 @@
 from django.db import models
-from core.models import Subject
+from core.models import Subject, Center
 # Create your models here.
 
 
 class InspectionCenter(models.Model):
 
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
     location = models.CharField(max_length=255)
     exam_year = models.PositiveIntegerField(default=2025)  # e.g., 2023
     exam_class = models.ForeignKey('core.ExamClass', on_delete=models.CASCADE, related_name='exam_class_inspected', null=True, blank=True)
@@ -13,16 +13,21 @@ class InspectionCenter(models.Model):
     # if the single subject is inspected per inspection center then i have assumed so
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspected', null=True, blank=True) 
 
+    class Meta:
+        ordering = ['name', "subject"]
+        unique_together = ('name', 'location', 'exam_year', 'subject', 'exam_class')
 class InspectionRoom(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
     center = models.ForeignKey(InspectionCenter, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name
-
+    class Meta:
+        ordering = ['name']
+        unique_together = ('name', 'center')
 # inspector assignment models will be held here if the system will be approved
 # class Inspector(models.Model):
-#     name = models.CharField(max_length=100, unique=True)  
+#     name = models.CharField(max_length=100)  
 #     contact_number = PhoneNumberField(region=TZ, unique=True)
 
 # class InspectorAssignment(models.Model):
@@ -36,6 +41,7 @@ class InspectionRoom(models.Model):
 #     center = models.ForeignKey(InspectionCenter, on_delete=models.CASCADE)
 '''and so on models will be placed here after the approval of the system'''
 
+# so commented out fields shoul;d have no functions for now instead later.. worry out about these
 
 class Session(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
@@ -51,4 +57,33 @@ class Session(models.Model):
 # the main class for the inspection session will be here:
 
 class InspectionSession(models.Model):
-    pass
+    # session_id = models.AutoField(primary_key=True)
+    inspection_room = models.ForeignKey(InspectionRoom, related_name='inspection_center', on_delete=models.CASCADE, blank=True, null=True)
+    exam_center = models.ForeignKey(Center, on_delete=models.CASCADE, related_name='exam_center_inspection', blank=True, null=True)
+    
+
+    # taarifa za ndani ya bahasha
+    scripts_counted = models.PositiveIntegerField(default=0)
+    isal_present = models.BooleanField(default=False)
+    sitting_plan_present = models.BooleanField(default=False)
+    certificate_of_invigilation_present = models.BooleanField(default=False)
+
+    # if neeeded to handle the taarifa za nje yaan present and absent reported by the invigilator
+
+    # present = models.PositiveIntegerField()
+    # absent = models.IntegerField()
+    # 
+
+    # taarifa za mkaguzi
+
+    inspector_initials = models.CharField(max_length=50, blank=True, null=True)
+    
+    # system fields 
+
+    inspection_date = models.DateTimeField(auto_now_add=True, blank=True, null=True)
+    date_modified = models.DateTimeField(auto_now=True, blank=True, null=True)
+
+    # other fields
+
+
+    
