@@ -58,11 +58,14 @@ class Session(models.Model):
 # the main class for the inspection session will be here:
 
 class InspectionSession(models.Model):
-    # session_id = models.AutoField(primary_key=True)
+    
     inspection_room = models.ForeignKey(InspectionRoom, related_name='inspection_sessions', on_delete=models.CASCADE, blank=True, null=True)
     exam_center = models.ForeignKey(Center, on_delete=models.CASCADE, related_name='exam_center_inspection', blank=True, null=True)
-    
-
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspection', blank=True, null=True)
+    # this field is optional and will be used to link the inspection session with the exam session
+    subject_session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name='session_inspection', blank=True, null=True)
+    exam_year = models.PositiveIntegerField(default=2025)  # e.g., 2023
+    exam_class = models.ForeignKey('core.ExamClass', on_delete=models.CASCADE, related_name='exam_class_inspection', null=True, blank=True)
     # taarifa za ndani ya bahasha
     scripts_counted = models.PositiveIntegerField(default=0)
     isal_present = models.BooleanField(default=False)
@@ -94,7 +97,8 @@ class InspectionSession(models.Model):
 class InspectionRoomSummaries(models.Model):
     inspection_room = models.ForeignKey(InspectionRoom, related_name='room_summaries', on_delete=models.CASCADE)
     exam_centers_inspected = models.IntegerField(default=0)
-    
+    total_envelopes_received = models.IntegerField(default=0)
+    total_scripts_counted = models.IntegerField(default=0)
     
     
     # checking for documents issues
@@ -110,6 +114,7 @@ class InspectionRoomSummaries(models.Model):
 
 class InspectionCenterSummaries(models.Model):
     inspection_center = models.ForeignKey(InspectionCenter, related_name="inspection_center_summaries", on_delete=models.CASCADE,)
+    total_envelopes_received = models.IntegerField(default=0)
     total_exam_centers_inspected = models.IntegerField(default=0)
     total_document_issues = models.IntegerField(default=0)
     total_inspection_rooms = models.IntegerField(default=0)
