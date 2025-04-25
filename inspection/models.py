@@ -71,8 +71,8 @@ class InspectionSession(models.Model):
 
     # if neeeded to handle the taarifa za nje yaan present and absent reported by the invigilator
 
-    # present = models.PositiveIntegerField()
-    # absent = models.IntegerField()
+    present = models.PositiveIntegerField(default=0)
+    absent = models.IntegerField(default=0)
     # 
 
     # taarifa za mkaguzi
@@ -83,7 +83,7 @@ class InspectionSession(models.Model):
 
     inspection_date = models.DateTimeField(auto_now_add=True, blank=True, null=True)
     date_modified = models.DateTimeField(auto_now=True, blank=True, null=True)
-    # exam_centers_inspected = models.IntegerField(default=0)
+    
 
 
 
