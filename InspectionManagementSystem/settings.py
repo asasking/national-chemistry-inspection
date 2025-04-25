@@ -28,8 +28,10 @@ DEBUG = True
 ALLOWED_HOSTS = ["*"]
 
 SCRF_TRUSTED_ORIGINS = [
-    "http://*.loca.lt"
-]# Application definition
+    "http://*.loca.lt",
+    "https://*.loca.lt",
+    "https://*.ngrok-free.app"
+]  # Application definition
 
 INSTALLED_APPS = [
         "debug_toolbar",

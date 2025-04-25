@@ -36,6 +36,7 @@ class Subject(models.Model):
 
 
 
+
 class CenterRegistration(models.Model):
     center = models.ForeignKey(Center, on_delete=models.CASCADE, related_name='registrations')
     exam_class = models.ForeignKey(ExamClass, on_delete=models.CASCADE)

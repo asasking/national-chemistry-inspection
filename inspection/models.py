@@ -54,11 +54,12 @@ class Session(models.Model):
 
 
 
+
 # the main class for the inspection session will be here:
 
 class InspectionSession(models.Model):
     # session_id = models.AutoField(primary_key=True)
-    inspection_room = models.ForeignKey(InspectionRoom, related_name='inspection_center', on_delete=models.CASCADE, blank=True, null=True)
+    inspection_room = models.ForeignKey(InspectionRoom, related_name='inspection_sessions', on_delete=models.CASCADE, blank=True, null=True)
     exam_center = models.ForeignKey(Center, on_delete=models.CASCADE, related_name='exam_center_inspection', blank=True, null=True)
     
 
@@ -82,8 +83,39 @@ class InspectionSession(models.Model):
 
     inspection_date = models.DateTimeField(auto_now_add=True, blank=True, null=True)
     date_modified = models.DateTimeField(auto_now=True, blank=True, null=True)
+    # exam_centers_inspected = models.IntegerField(default=0)
+
+
 
     # other fields
+
+# this model for the inspection room summaries will be populated via signal handlers later
+
+class InspectionRoomSummaries(models.Model):
+    inspection_room = models.ForeignKey(InspectionRoom, related_name='room_summaries', on_delete=models.CASCADE)
+    exam_centers_inspected = models.IntegerField(default=0)
+    
+    
+    
+    # checking for documents issues
+
+
+
+
+    exam_sessions_missing_ISAL=models.IntegerField(default=0)
+    exam_sessions_missing_sitting_plan = models.IntegerField(default=0)
+    exam_sessions_missing_certificate_of_invigilation =models.IntegerField(default=0)
+
+
+
+class InspectionCenterSummaries(models.Model):
+    inspection_center = models.ForeignKey(InspectionCenter, related_name="inspection_center_summaries", on_delete=models.CASCADE,)
+    total_exam_centers_inspected = models.IntegerField(default=0)
+    total_document_issues = models.IntegerField(default=0)
+    total_inspection_rooms = models.IntegerField(default=0)
+
+
+
 
 
     
