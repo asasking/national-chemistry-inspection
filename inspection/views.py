@@ -296,6 +296,9 @@ def handle_inspection_session(request):
     }
     return render(request, 'inspection_session_sheet.html', context)
 
+
+
+# # the following code is an altenative api view to fetch distinct subjects by exam class and year
 # altenative api view to fetch distinct subjects by exam class and year
 # database does not suppport distinct featuture of fetching unique subjects by id
 

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h1>Inspection Session Entry for:</h1>
+  <p><strong>Center Name:</strong> {{ inspection_center.name }}</p>
+  <p><strong>Location:</strong> {{ inspection_center.location }}</p>
+  <p><strong>Exam Year:</strong> {{ inspection_center.exam_year }}</p>
+  <p><strong>Exam Class:</strong> {{ inspection_center.exam_class }}</p>
+  <p><strong>Subject:</strong> {{ inspection_center.subject }}</p>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ formset.management_form }}
+
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Inspection Room</th>
+          <th>Exam Center</th>
+          <th>Session Name (if applicable)</th>
+          <th>Session Code (if applicable)</th>
+          <th>Scripts Counted</th>
+          <th>ISAL Present</th>
+          <th>Sitting Plan Present</th>
+          <th>Certificate Present</th>
+          <th>Present (Invigilator Report)</th>
+          <th>Absent (Invigilator Report)</th>
+          <th>Inspector Initials</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for form in formset %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ form.inspection_room }}</td>
+            <td>{{ form.exam_center }}</td>
+            <td>{{ form.subject_session.name }}</td>
+            <td>{{ form.subject_session.code }}</td>
+            <td>{{ form.scripts_counted }}</td>
+            <td>{{ form.isal_present }}</td>
+            <td>{{ form.sitting_plan_present }}</td>
+            <td>{{ form.certificate_of_invigilation_present }}</td>
+            <td>{{ form.present }}</td>
+            <td>{{ form.absent }}</td>
+            <td>{{ form.inspector_initials }}</td>
+            <td>{% if form.can_delete %}{{ form.DELETE }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <button type="submit" class="btn btn-primary">Submit Inspection Sessions</button>
+  </form>
+
+  <script>
+    // You might want to add JavaScript here to dynamically add more rows to the formset
+    // for a better "Excel-like" experience.
+  </script>
+{% endblock %}
