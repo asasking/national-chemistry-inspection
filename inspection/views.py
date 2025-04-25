@@ -281,7 +281,7 @@ def handle_inspection_session(request):
                     inspection_session.save()
             messages.success(request, 'Inspection sessions submitted successfully.')
             del request.session['validated_inspection_center_id']
-            # return redirect('some_success_url')
+            return redirect('inspection:handle_inspection_session')   # later if there will be necessity of redirecting to another view it will be redirected here
         else:
             messages.error(request, 'There were errors in the submitted data.')
     else:
