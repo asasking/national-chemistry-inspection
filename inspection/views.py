@@ -5,8 +5,9 @@ from django.http import HttpResponse, HttpResponseRedirect
 import csv
 from django.views.decorators.http import require_http_methods
 from .models import InspectionCenter, InspectionRoom, Session, InspectionSession
-from core.models import Subject, ExamClass
-
+from core.models import Subject, ExamClass, CenterRegistration
+from django.db.models import F, CharField, Value
+from django.db.models.functions import Concat
 
 from .forms import InspectionSessionFormSet
 
@@ -220,8 +221,7 @@ def validate_inspection_center(request):
 
 
 from django.http import JsonResponse
-# from django.db.models import Distinct not needded for now
-from core.models import CenterRegistration
+
 
 def get_subjects_by_exam_class(request):
     exam_class_id = request.GET.get('exam_class_id')
@@ -268,8 +268,21 @@ def handle_inspection_session(request):
 
     inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
 
+    # Get center registrations for this subject and exam class
+    center_registrations = CenterRegistration.objects.filter(
+        exam_class=inspection_center.exam_class,
+        subject=inspection_center.subject,
+        exam_year=inspection_center.exam_year
+    ).select_related('center').order_by('center__name')
+
+    if not center_registrations.exists():
+        messages.error(request, 'No registered centers found for this exam class and subject.')
+        return redirect(reverse('inspection:validate_inspection_center'))
+
     if request.method == 'POST':
-        formset = InspectionSessionFormSet(request.POST)
+        formset = InspectionSessionFormSet(request.POST, form_kwargs={
+            'inspection_center': inspection_center
+        })
         if formset.is_valid():
             for form in formset:
                 if form.is_valid() and form.has_changed():
@@ -277,63 +290,63 @@ def handle_inspection_session(request):
                     inspection_session.exam_year = inspection_center.exam_year
                     inspection_session.exam_class = inspection_center.exam_class
                     inspection_session.subject = inspection_center.subject
-                    # Now save the inspection session
                     inspection_session.save()
             messages.success(request, 'Inspection sessions submitted successfully.')
             del request.session['validated_inspection_center_id']
-            return redirect('inspection:handle_inspection_session')   # later if there will be necessity of redirecting to another view it will be redirected here
+            return redirect('inspection:handle_inspection_session')
         else:
             messages.error(request, 'There were errors in the submitted data.')
     else:
+        # Get the first inspection room
+        inspection_room = inspection_center.inspectionroom_set.first()
+        
+        # Debug print
+        print(f"Number of center registrations: {center_registrations.count()}")
+        
+        # Create initial data for each center registration
+        initial_data = []
+        for reg in center_registrations:
+            initial_data.append({
+                'exam_center': reg.center.id,
+                'inspection_room': inspection_room.id if inspection_room else None,
+                'scripts_counted': 0,
+                'present': 0,
+                'absent': 0,
+                'isal_present': False,
+                'sitting_plan_present': False,
+                'certificate_of_invigilation_present': False,
+            })
+        
+        # Debug print
+        print(f"Initial data created: {len(initial_data)} items")
+        
+        # Create formset with initial data and proper form count
         formset = InspectionSessionFormSet(
-            queryset=InspectionSession.objects.none(),
+            queryset=InspectionSession.objects.none(),  # Empty queryset for new forms
+            initial=initial_data,
             form_kwargs={'inspection_center': inspection_center}
         )
+        
+        # Set the total form count explicitly
+        formset.extra = len(initial_data)
+        formset.min_num = len(initial_data)
+        formset.max_num = len(initial_data)
+        
+        # Debug print
+        print(f"Formset forms count after setup: {len(formset.forms)}")
+
+    has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
+    
+    # Debug print
+    print(f"Has sessions: {has_sessions}")
 
     context = {
         'inspection_center': inspection_center,
         'formset': formset,
+        'center_registrations': center_registrations,
+        'has_sessions': has_sessions,
     }
     return render(request, 'inspection_session_sheet.html', context)
 
 
 
-# # the following code is an altenative api view to fetch distinct subjects by exam class and year
-# altenative api view to fetch distinct subjects by exam class and year
-# database does not suppport distinct featuture of fetching unique subjects by id
-
-# def get_subjects_by_exam_class(request):
-#     exam_class_id = request.GET.get('exam_class_id')
-#     exam_year = request.GET.get('exam_year', 2025)
-
-#     if not exam_class_id:
-#         return JsonResponse({'error': 'Exam class ID is required'}, status=400)
-
-#     try:
-#         # Get unique subjects using values() and distinct() on subject fields only
-#         subjects = CenterRegistration.objects.filter(
-#             exam_class_id=exam_class_id,
-#             exam_year=exam_year
-#         ).values(
-#             'subject_id',
-#             'subject__name',
-#             'subject__code'
-#         ).distinct('subject_id')  # This ensures we get unique subjects only
-
-#         # Alternative approach if your database doesn't support distinct on specific fields
-#         seen_subjects = set()
-#         unique_subjects = []
-        
-#         for subject in subjects:
-#             subject_id = subject['subject_id']
-#             if subject_id not in seen_subjects:
-#                 seen_subjects.add(subject_id)
-#                 unique_subjects.append({
-#                     'id': subject_id,
-#                     'name': subject['subject__name'],
-#                     'code': subject['subject__code']
-#                 })
-
-#         return JsonResponse({'subjects': unique_subjects})
-#     except Exception as e:
-#         return JsonResponse({'error': str(e)}, status=400)

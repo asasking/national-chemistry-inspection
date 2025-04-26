@@ -52,7 +52,8 @@ class Session(models.Model):
         ordering = ['name']
     unique_together = ('subject', 'name', 'code')
 
-
+    def __str__(self):
+        return f"{self.subject.name} - {self.name} ({self.code})"
 
 
 # the main class for the inspection session will be here:

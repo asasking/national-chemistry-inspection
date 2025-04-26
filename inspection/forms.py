@@ -1,5 +1,5 @@
 from django import forms
-from .models import InspectionSession, InspectionRoom
+from .models import InspectionSession, InspectionRoom, Session
 from core.models import Center
 
 class InspectionSessionForm(forms.ModelForm):
@@ -8,8 +8,6 @@ class InspectionSessionForm(forms.ModelForm):
         fields = [
             'inspection_room',
             'exam_center',
-            'subject',
-            'subject_session',
             'scripts_counted',
             'isal_present',
             'sitting_plan_present',
@@ -17,37 +15,64 @@ class InspectionSessionForm(forms.ModelForm):
             'present',
             'absent',
             'inspector_initials',
-            'exam_year',
-            'exam_class',
+            'subject_session',  # Keep this in fields but handle visibility in template
         ]
         widgets = {
-            'exam_year': forms.NumberInput(attrs={'readonly': 'readonly'}),
-            'exam_class': forms.Select(attrs={'readonly': 'readonly'}),
-            'subject': forms.Select(attrs={'readonly': 'readonly'}),
-            'inspector_initials': forms.TextInput(attrs={'placeholder': 'Enter your initials'}),
+            'scripts_counted': forms.NumberInput(attrs={'class': 'form-control'}),
+            'present': forms.NumberInput(attrs={'class': 'form-control'}),
+            'absent': forms.NumberInput(attrs={'class': 'form-control'}),
+            'isal_present': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'sitting_plan_present': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'certificate_of_invigilation_present': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'inspector_initials': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Enter your initials'
+            }),
         }
 
     def __init__(self, *args, **kwargs):
-        # Get initial data passed from the view (e.g., inspection center details)
         inspection_center = kwargs.pop('inspection_center', None)
         super().__init__(*args, **kwargs)
+        
         if inspection_center:
-            try:
-                self.fields['exam_year'].initial = inspection_center.exam_year
-                self.fields['exam_class'].initial = inspection_center.exam_class
-                self.fields['subject'].initial = inspection_center.subject
-            except AttributeError:
-                pass  # Handle cases where inspection_center might not have these attributes
+            # Filter inspection rooms for this center
+            self.fields['inspection_room'].queryset = InspectionRoom.objects.filter(
+                center=inspection_center
+            )
+            
+            # Filter exam centers based on registrations
+            self.fields['exam_center'].queryset = Center.objects.filter(
+                registrations__exam_class=inspection_center.exam_class,
+                registrations__subject=inspection_center.subject,
+                registrations__exam_year=inspection_center.exam_year
+            ).distinct()
 
-        # Optionally filter exam_center and inspection_room choices based on context if needed
-        # For example, if the inspection session is tied to a specific InspectionCenter
-        self.fields['inspection_room'].queryset = InspectionRoom.objects.filter(center=inspection_center)
-        self.fields['exam_center'].queryset = Center.objects.all() # Or filter based on region etc.
+            # Filter sessions for this subject
+            self.fields['subject_session'].queryset = Session.objects.filter(
+                subject=inspection_center.subject
+            )
 
-# Formset for handling multiple InspectionSession forms
+            # Set initial values
+            self.instance.exam_year = inspection_center.exam_year
+            self.instance.exam_class = inspection_center.exam_class
+            self.instance.subject = inspection_center.subject
+
+# Modified formset configuration
 InspectionSessionFormSet = forms.modelformset_factory(
     InspectionSession,
     form=InspectionSessionForm,
-    extra=1,  # Number of empty forms to display initially
-    can_delete=True  # Option to delete individual forms in the set
+    extra=0,  # No extra empty forms
+    can_delete=False,
+    fields=[
+        'inspection_room',
+        'exam_center',
+        'scripts_counted',
+        'isal_present',
+        'sitting_plan_present',
+        'certificate_of_invigilation_present',
+        'present',
+        'absent',
+        'inspector_initials',
+        'subject_session',
+    ]
 )

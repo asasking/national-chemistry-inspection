@@ -6,25 +6,71 @@
     .table-controls { margin-bottom: 1rem; }
     .form-totals { background-color: #e9ecef; padding: 1rem; border-radius: 0.25rem; margin: 1rem 0; }
     .table-wrapper { overflow-x: auto; margin-bottom: 1.5rem; }
-    .sticky-header th { position: sticky; top: 0; background: white; z-index: 10; }
     .invalid-feedback { display: none; color: #dc3545; }
     .is-invalid ~ .invalid-feedback { display: block; }
     .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
                       background: rgba(255,255,255,0.8); z-index: 1000; }
     .loading-spinner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    
+    /* Table column grouping styles */
+    .table thead th {
+        text-align: center;
+        vertical-align: middle;
+        font-size: 0.9rem;
+        border: 1px solid #dee2e6;
+    }
+    
+    .table thead tr:first-child th {
+        border-bottom-width: 1px;
+    }
+    
+    .table thead tr:last-child th {
+        border-top: none;
+    }
+    
+    .sticky-header th {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 10;
+    }
+    
+    .sticky-header tr:nth-child(2) th {
+        top: 43px;  /* Adjust this value based on your first row height */
+    }
+    
+    .bg-info.text-white {
+        background-color: #17a2b8 !important;
+    }
+    
+    .bg-light {
+        background-color: #f8f9fa !important;
+    }
+    
+    .form-row td {
+        vertical-align: middle;
+    }
+    
+    /* Input field styles */
+    .form-row input[type="number"] {
+        width: 80px;
+    }
+    
+    .form-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+    }
+    
+    .form-row input[type="text"] {
+        width: 100px;
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4">
     <!-- Loading Overlay -->
-    <div id="loadingOverlay" class="loading-overlay">
-        <div class="loading-spinner">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-            </div>
-        </div>
-    </div>
+    
 
     <!-- Messages -->
     {% if messages %}
@@ -61,12 +107,12 @@
 
         <!-- Form Controls -->
         <div class="table-controls">
-            <button type="button" class="btn btn-success" id="addRow">
-                <i class="fas fa-plus"></i> Add Row
-            </button>
-            <button type="button" class="btn btn-info ms-2" id="calculateTotals">
+            <button type="button" class="btn btn-info" id="calculateTotals">
                 <i class="fas fa-calculator"></i> Calculate Totals
             </button>
+            <span class="ms-3 text-muted">
+                Total Centers: {{ center_registrations.count }}
+            </span>
         </div>
 
         <!-- Totals Summary -->
@@ -89,39 +135,72 @@
             <table class="table table-bordered table-striped table-hover">
                 <thead class="sticky-header">
                     <tr>
-                        <th>#</th>
-                        <th>Inspection Room</th>
-                        <th>Exam Center</th>
-                        <th>Session Name</th>
-                        <th>Session Code</th>
-                        <th>Scripts Counted</th>
-                        <th>ISAL Present</th>
-                        <th>Sitting Plan Present</th>
-                        <th>Certificate Present</th>
-                        <th>Present</th>
-                        <th>Absent</th>
-                        <th>Inspector Initials</th>
-                        <th>Delete</th>
+                        <th class="text-center" rowspan="2">#</th>
+                        <th colspan="2" class="text-center">Exam Center Details</th>
+                        <th rowspan="2">Inspection Room</th>
+                        {% if has_sessions %}
+                        <th rowspan="2" class="text-center">Session</th>
+                        {% endif %}
+                        <th colspan="2" class="bg-light text-center">Outside Information</th>
+                        <th colspan="4" class="bg-info text-white text-center">Inside Information</th>
+                        <th rowspan="2" class="bg-secondary text-white">Inspector Initials</th>
+                    </tr>
+                    <tr>
+                        <!-- Center Details Subheaders -->
+                        <th class="text-center">Center Name</th>
+                        <th class="text-center">Center Number</th>
+                        
+                        <!-- Outside Information Subheaders -->
+                        <th class="bg-light text-center">Present</th>
+                        <th class="bg-light text-center">Absent</th>
+                        
+                        <!-- Inside Information Subheaders -->
+                        <th class="bg-info text-white text-center">Scripts</th>
+                        <th class="bg-info text-white text-center">ISAL</th>
+                        <th class="bg-info text-white text-center">Sitting Plan</th>
+                        <th class="bg-info text-white text-center">Certificate</th>
                     </tr>
                 </thead>
                 <tbody id="formsetBody">
+                    <!-- Formset Rows -->
+
+                    
+                    {% if formset.forms %} 
                     {% for form in formset %}
                     <tr class="form-row">
-                        <td>{{ forloop.counter }}</td>
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        
+                        <!-- Center Details -->
+                        <td>{{ form.exam_center.value.name }}</td>
+                        <td>{{ form.exam_center.value.center_number }}</td>
+                        {{ form.exam_center.as_hidden }}
+                        
                         <td>{{ form.inspection_room }}</td>
-                        <td>{{ form.exam_center }}</td>
-                        <td>{{ form.subject_session.name }}</td>
-                        <td>{{ form.subject_session.code }}</td>
+                        
+                        {% if has_sessions %}
+                        <td>{{ form.subject_session }}</td>
+                        {% endif %}
+                        
+                        <!-- Outside Information -->
+                        <td>{{ form.present }}</td>
+                        <td>{{ form.absent }}</td>
+                        
+                        <!-- Inside Information -->
                         <td>{{ form.scripts_counted }}</td>
                         <td>{{ form.isal_present }}</td>
                         <td>{{ form.sitting_plan_present }}</td>
                         <td>{{ form.certificate_of_invigilation_present }}</td>
-                        <td>{{ form.present }}</td>
-                        <td>{{ form.absent }}</td>
+                        
+                        <!-- Inspector Details -->
                         <td>{{ form.inspector_initials }}</td>
-                        <td>{% if form.can_delete %}{{ form.DELETE }}{% endif %}</td>
                     </tr>
                     {% endfor %}
+                    {% else %}
+                    <tr class="form-row">
+
+                    <td colspan="12" class="text-center">No centers available for inspection.</td>
+                    </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </div>
@@ -139,17 +218,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const formset = document.getElementById('inspectionForm');
-    const formsetBody = document.getElementById('formsetBody');
-    const totalFormsInput = document.querySelector('[name="form-TOTAL_FORMS"]');
     const loadingOverlay = document.getElementById('loadingOverlay');
-
-    // Update row numbers
-    function updateRowNumbers() {
-        const rows = formsetBody.getElementsByClassName('form-row');
-        Array.from(rows).forEach((row, index) => {
-            row.cells[0].textContent = index + 1;
-        });
-    }
 
     // Calculate totals
     function calculateTotals() {
@@ -164,25 +233,6 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('totalPresent').textContent = present;
         document.getElementById('totalAbsent').textContent = absent;
     }
-
-    // Add new row
-    document.getElementById('addRow').addEventListener('click', function() {
-        const formCount = parseInt(totalFormsInput.value);
-        const lastRow = formsetBody.querySelector('.form-row:last-child');
-        const newRow = lastRow.cloneNode(true);
-
-        // Update form indices
-        newRow.querySelectorAll('input, select').forEach(input => {
-            input.name = input.name.replace('-' + (formCount - 1) + '-', '-' + formCount + '-');
-            input.id = input.id.replace('-' + (formCount - 1) + '-', '-' + formCount + '-');
-            input.value = '';
-            if (input.type === 'checkbox') input.checked = false;
-        });
-
-        formsetBody.appendChild(newRow);
-        totalFormsInput.value = formCount + 1;
-        updateRowNumbers();
-    });
 
     // Calculate totals button
     document.getElementById('calculateTotals').addEventListener('click', calculateTotals);
