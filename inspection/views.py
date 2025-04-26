@@ -346,6 +346,7 @@ def handle_inspection_session(request):
         'formset': formset,
         'center_registrations': center_registrations,
         'has_sessions': has_sessions,
+        # 'debug': True,  # Enable debug mode for template
     }
     return render(request, 'inspection_session_sheet.html', context)
 
