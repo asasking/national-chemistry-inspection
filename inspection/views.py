@@ -297,25 +297,22 @@ def handle_inspection_session(request):
         else:
             messages.error(request, 'There were errors in the submitted data.')
     else:
-        # Get the first inspection room
         inspection_room = inspection_center.inspectionroom_set.first()
-        
-        # Debug print
-        print(f"Number of center registrations: {center_registrations.count()}")
-        
-        # Create initial data for each center registration
         initial_data = []
-        for reg in center_registrations:
-            initial_data.append({
-                'exam_center': reg.center,
-                'inspection_room': inspection_room.id if inspection_room else None,
-                'scripts_counted': 0,
-                'present': 0,
-                'absent': 0,
-                'isal_present': False,
-                'sitting_plan_present': False,
-                'certificate_of_invigilation_present': False,
-            })
+        
+        if not has_sessions:
+            # Handle standalone subjects as before
+            for reg in center_registrations:
+                initial_data.append({
+                    'exam_center': reg.center,
+                    'inspection_room': inspection_room.id if inspection_room else None,
+                    'scripts_counted': 0,
+                    'present': 0,
+                    'absent': 0,
+                    'isal_present': False,
+                    'sitting_plan_present': False,
+                    'certificate_of_invigilation_present': False,
+                })
         
         # Debug print
         print(f"Initial data created: {len(initial_data)} items")
@@ -323,29 +320,23 @@ def handle_inspection_session(request):
         
         # Create formset with initial data and proper form count
         formset = InspectionSessionFormSet(
-            queryset=InspectionSession.objects.none(),  # Empty queryset for new forms
+            queryset=InspectionSession.objects.none(),
             initial=initial_data,
             form_kwargs={'inspection_center': inspection_center}
         )
         
-        # Set the total form count explicitly
         formset.extra = len(initial_data)
         formset.min_num = len(initial_data)
         formset.max_num = len(initial_data)
-        
-        # Debug print
-        print(f"Formset forms count after setup: {len(formset.forms)}")
 
     has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
-    
-    # Debug print
-    print(f"Has sessions: {has_sessions}")
+    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
 
     context = {
         'inspection_center': inspection_center,
         'formset': formset,
         'center_registrations': center_registrations,
         'has_sessions': has_sessions,
-        # 'debug': True,  # Enable debug mode for template
+        'sessions': sessions,
     }
     return render(request, 'inspection_session_sheet.html', context)

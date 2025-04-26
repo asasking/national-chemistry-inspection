@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-
+{% load inspection_tags %}
 {% block extra_css %}
 <style>
     .inspection-header { background-color: #f8f9fa; padding: 1.5rem; border-radius: 0.25rem; margin-bottom: 1.5rem; }
@@ -91,6 +91,41 @@
         width: 1rem;
         height: 1rem;
         margin-left: 0.5rem;
+    }
+
+    .session-row {
+        display: none;
+        background-color: #f8f9fa;
+    }
+
+    .session-row.expanded {
+        display: table-row;
+    }
+
+    .session-toggle {
+        cursor: pointer;
+        color: #0056b3;
+    }
+
+    .session-toggle:hover {
+        text-decoration: underline;
+    }
+
+    .session-status {
+        font-size: 0.8rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 0.25rem;
+        margin-left: 0.5rem;
+    }
+
+    .session-complete {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .session-incomplete {
+        background-color: #dc3545;
+        color: white;
     }
 </style>
 {% endblock %}
@@ -194,6 +229,8 @@
 
                     
                     {% if formset.forms %} 
+                    {% if not has_sessions %}
+                    <!-- Regular standalone subject handling -->
                     {% for form in formset %}
                     <tr class="form-row">
                         <td class="text-center">{{ forloop.counter }}</td>
@@ -234,6 +271,52 @@
                         <td>{{ form.inspector_initials }}</td>
                     </tr>
                     {% endfor %}
+                    {% else %}
+                    <!-- Subjects with sessions -->
+                    {% regroup formset.forms by initial.exam_center as center_groups %}
+                    {% for center_group in center_groups %}
+                    <tr class="center-row">
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td>{{ center_group.grouper.name }}</td>
+                        <td>{{ center_group.grouper.Center_number }}</td>
+                        <td colspan="9">
+                            <div class="sessions-list">
+                                {% for form in center_group.list %}
+                                <span class="session-toggle" data-center="{{ center_group.grouper.id }}" 
+                                      data-session="{{ form.initial.subject_session }}">
+                                    {{ form.subject_session|get_session_name }}
+                                    <span class="session-status session-incomplete" id="status-{{ center_group.grouper.id }}-{{ form.initial.subject_session }}">
+                                        Pending
+                                    </span>
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% for form in center_group.list %}
+                    <tr class="session-row" id="session-{{ center_group.grouper.id }}-{{ form.initial.subject_session }}">
+                        <td colspan="3"></td>
+                        <td>{{ form.inspection_room }}</td>
+                        <td>{{ form.subject_session }}</td>
+                        <td>{{ form.present }}</td>
+                        <td>{{ form.absent }}</td>
+                        <td>{{ form.scripts_counted }}</td>
+                        <td>{{ form.isal_present }}</td>
+                        <td>{{ form.sitting_plan_present }}</td>
+                        <td>{{ form.certificate_of_invigilation_present }}</td>
+                        <td>
+                            {{ form.inspector_initials }}
+                            <button type="button" class="btn btn-sm btn-success ml-2 complete-session" 
+                                    data-center="{{ center_group.grouper.id }}" 
+                                    data-session="{{ form.initial.subject_session }}">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        </td>
+                        {{ form.exam_center.as_hidden }}
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                    {% endif %}
                     {% else %}
                     <tr>
                         <td colspan="12" class="text-center">No centers available for inspection.</td>
@@ -323,6 +406,55 @@ document.addEventListener('DOMContentLoaded', function() {
         buttonText.textContent = 'Submitting...';
         spinner.classList.remove('d-none');
         loadingOverlay.style.display = 'block';
+    });
+
+    // Session toggle handling
+    document.querySelectorAll('.session-toggle').forEach(toggle => {
+        toggle.addEventListener('click', function() {
+            const centerId = this.dataset.center;
+            const sessionId = this.dataset.session;
+            const sessionRow = document.getElementById(`session-${centerId}-${sessionId}`);
+            
+            // Close other open sessions
+            document.querySelectorAll('.session-row.expanded').forEach(row => {
+                if (row !== sessionRow) {
+                    row.classList.remove('expanded');
+                }
+            });
+            
+            // Toggle current session
+            sessionRow.classList.toggle('expanded');
+        });
+    });
+
+    // Complete session handling
+    document.querySelectorAll('.complete-session').forEach(button => {
+        button.addEventListener('click', function() {
+            const centerId = this.dataset.center;
+            const sessionId = this.dataset.session;
+            const sessionRow = document.getElementById(`session-${centerId}-${sessionId}`);
+            const statusBadge = document.getElementById(`status-${centerId}-${sessionId}`);
+            
+            // Validate session data
+            const inputs = sessionRow.querySelectorAll('input[required]');
+            let isValid = true;
+            
+            inputs.forEach(input => {
+                if (!input.value.trim()) {
+                    isValid = false;
+                    input.classList.add('is-invalid');
+                }
+            });
+
+            if (isValid) {
+                sessionRow.classList.remove('expanded');
+                statusBadge.textContent = 'Complete';
+                statusBadge.classList.remove('session-incomplete');
+                statusBadge.classList.add('session-complete');
+            } else {
+                alert('Please fill in all required fields for this session');
+            }
+        });
     });
 });
 </script>
