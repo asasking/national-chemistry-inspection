@@ -30,7 +30,7 @@ ALLOWED_HOSTS = ["*"]
 SCRF_TRUSTED_ORIGINS = [
     "http://*.loca.lt",
     "https://*.loca.lt",
-    "https://*.ngrok-free.app"
+    "https://*.ngrok-free.app",
 ]  # Application definition
 
 INSTALLED_APPS = [

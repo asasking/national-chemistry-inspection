@@ -349,6 +349,3 @@ def handle_inspection_session(request):
         # 'debug': True,  # Enable debug mode for template
     }
     return render(request, 'inspection_session_sheet.html', context)
-
-
-
