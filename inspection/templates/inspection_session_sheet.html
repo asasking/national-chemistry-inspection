@@ -170,9 +170,17 @@
                     <tr class="form-row">
                         <td class="text-center">{{ forloop.counter }}</td>
                         
-                        <!-- Center Details -->
-                        <td>{{ form.exam_center.value.name }}</td>
-                        <td>{{ form.exam_center.value.center_number }}</td>
+                        <!-- Center Details - Fixed -->
+                        <td>
+                            {% with center=form.initial.exam_center|default:form.exam_center.value %}
+                            {{ center.name }}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            {% with center=form.initial.exam_center|default:form.exam_center.value %}
+                            {{ center.Center_number }}
+                            {% endwith %}
+                        </td>
                         {{ form.exam_center.as_hidden }}
                         
                         <td>{{ form.inspection_room }}</td>
@@ -196,9 +204,8 @@
                     </tr>
                     {% endfor %}
                     {% else %}
-                    <tr class="form-row">
-
-                    <td colspan="12" class="text-center">No centers available for inspection.</td>
+                    <tr>
+                        <td colspan="12" class="text-center">No centers available for inspection.</td>
                     </tr>
                     {% endif %}
                 </tbody>

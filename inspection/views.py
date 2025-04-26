@@ -307,7 +307,7 @@ def handle_inspection_session(request):
         initial_data = []
         for reg in center_registrations:
             initial_data.append({
-                'exam_center': reg.center.id,
+                'exam_center': reg.center,
                 'inspection_room': inspection_room.id if inspection_room else None,
                 'scripts_counted': 0,
                 'present': 0,
@@ -319,6 +319,7 @@ def handle_inspection_session(request):
         
         # Debug print
         print(f"Initial data created: {len(initial_data)} items")
+        print(f"data: {reg.center.name}")
         
         # Create formset with initial data and proper form count
         formset = InspectionSessionFormSet(
