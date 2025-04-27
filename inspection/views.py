@@ -10,7 +10,7 @@ from django.db.models import F, CharField, Value
 from django.db.models.functions import Concat
 
 from .forms import InspectionSessionFormSet
-
+from django.db import IntegrityError
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
     if request.method == 'POST':
@@ -290,11 +290,16 @@ def handle_inspection_session(request):
         if formset.is_valid():
             sessions_saved = 0
             sessions_skipped = 0
+
+            # added by gemini to check for integrity
+
+            sessions_errored = 0
+            error_messages = []
             
             for form in formset:
                 if form.is_valid():
-# Check if all required fields for a complete session are filled
-# Check if all required fields for a complete session are filled
+
+                    # Check if all required fields for a complete session are filled
                     required_fields = [
                         form.cleaned_data.get('inspection_room'),
                         form.cleaned_data.get('present') is not None,
@@ -303,7 +308,7 @@ def handle_inspection_session(request):
                         form.cleaned_data.get('inspector_initials')
                     ]
                     
-# Only save if all required fields are filled
+                    # Only save if all required fields are filled
                     if all(required_fields):
                         inspection_session = form.save(commit=False)
                         inspection_session.exam_year = inspection_center.exam_year
@@ -312,18 +317,34 @@ def handle_inspection_session(request):
                         # Ensure subject_session is saved from the form data
                         if form.cleaned_data.get('subject_session'):
                             inspection_session.subject_session = form.cleaned_data['subject_session']
-                        inspection_session.save()
-                        sessions_saved += 1
-                    else:
+                        
+                        # catching integrityerors
+                        try:
+                            inspection_session.save()
+                            sessions_saved += 1
+
+                        except IntegrityError as e:
+                            sessions_errored += 1
+                            error_detail = 'An inspectionsession sesion for the given subject/subjectsession at the given center is already filled.'
+                            if 'unique_inspection_no_session' in str(e):
+                                error_detail += " (Same center, subject, year, and class)."
+                            elif 'unique_inspection_with_session' in str(e):
+                                error_detail += " (Same center, subject, session, year, and class)."
+                            error_messages.append(f"Center: {inspection_session.exam_center.name}, Room: {inspection_session.inspection_room.name if inspection_session.inspection_room else 'N/A'}, Subject Session: {inspection_session.subject_session.name if inspection_session.subject_session else 'N/A'} ({inspection_session.subject_session.code if inspection_session.subject_session else 'N/A'}) - {error_detail}")   
+                    
+                    else:       
                         sessions_skipped += 1
 
-            if sessions_saved > 0:
-                messages.success(
-                    request, 
-                    f'Successfully saved {sessions_saved} inspection sessions. '
-                    f'{sessions_skipped} incomplete sessions were skipped.'
-                )
-                # Only remove session ID if at least one session was saved
+            if sessions_saved > 0 or sessions_errored > 0:
+                success_message = f'Successfully saved {sessions_saved} inspection sessions.'
+                if sessions_skipped > 0:
+                    success_message += f' {sessions_skipped} incomplete sessions were skipped.'
+                if sessions_errored > 0:
+                    error_message = f' {sessions_errored} existing inspection sessions were not saved.'
+                    if error_messages:
+                        error_message += " Details: " + ", ".join(error_messages)
+                    messages.warning(request, error_message)
+                messages.success(request, success_message)
                 del request.session['validated_inspection_center_id']
                 return redirect('inspection:handle_inspection_session')
             else:
