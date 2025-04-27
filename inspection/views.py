@@ -293,7 +293,8 @@ def handle_inspection_session(request):
             
             for form in formset:
                 if form.is_valid():
-                    # Check if all required fields for a complete session are filled
+# Check if all required fields for a complete session are filled
+# Check if all required fields for a complete session are filled
                     required_fields = [
                         form.cleaned_data.get('inspection_room'),
                         form.cleaned_data.get('present') is not None,
@@ -302,12 +303,15 @@ def handle_inspection_session(request):
                         form.cleaned_data.get('inspector_initials')
                     ]
                     
-                    # Only save if all required fields are filled
+# Only save if all required fields are filled
                     if all(required_fields):
                         inspection_session = form.save(commit=False)
                         inspection_session.exam_year = inspection_center.exam_year
                         inspection_session.exam_class = inspection_center.exam_class
                         inspection_session.subject = inspection_center.subject
+                        # Ensure subject_session is saved from the form data
+                        if form.cleaned_data.get('subject_session'):
+                            inspection_session.subject_session = form.cleaned_data['subject_session']
                         inspection_session.save()
                         sessions_saved += 1
                     else:
