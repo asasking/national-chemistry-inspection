@@ -263,7 +263,7 @@ def get_subjects_by_exam_class(request):
 def handle_inspection_session(request):
     inspection_center_id = request.session.get('validated_inspection_center_id')
     if not inspection_center_id:
-        messages.error(request, 'Invalid session. Please validate the inspection center again.')
+        messages.error(request, 'Your session for submitting data has either expired or was not started.')
         return redirect(reverse('inspection:validate_inspection_center'))
 
     inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
@@ -277,7 +277,7 @@ def handle_inspection_session(request):
         exam_class=inspection_center.exam_class,
         subject=inspection_center.subject,
         exam_year=inspection_center.exam_year
-    ).select_related('center').order_by('center__name')
+    ).select_related('center').order_by('center__Center_number', 'center__name')
 
     if not center_registrations.exists():
         messages.error(request, 'No registered centers found for this exam class and subject.')

@@ -96,7 +96,23 @@ class InspectionSession(models.Model):
 
     # other fields
 
-# this model for the inspection room summaries will be populated via signal handlers later
+    def __str__(self):
+        return f"{self.inspection_room.name} - {self.exam_center.name} ({self.subject.name}) - {self.inspection_date.strftime('%Y-%m-%d')}"
+    
+    class Meta:
+        ordering = ['-inspection_date']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['exam_center', 'subject', 'exam_year', 'exam_class'],
+                condition=models.Q(subject_session__isnull=True),
+                name='unique_inspection_no_session'
+            ),
+            models.UniqueConstraint(
+                fields=['exam_center', 'subject', 'subject_session', 'exam_year', 'exam_class'],
+                condition=models.Q(subject_session__isnull=False),
+                name='unique_inspection_with_session'
+            ),
+        ]
 
 class InspectionRoomSummaries(models.Model):
     inspection_room = models.ForeignKey(InspectionRoom, related_name='room_summaries', on_delete=models.CASCADE)
