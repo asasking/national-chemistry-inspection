@@ -288,18 +288,48 @@ def handle_inspection_session(request):
             'inspection_center': inspection_center
         })
         if formset.is_valid():
+            sessions_saved = 0
+            sessions_skipped = 0
+            
             for form in formset:
-                if form.is_valid() and form.has_changed():
-                    inspection_session = form.save(commit=False)
-                    inspection_session.exam_year = inspection_center.exam_year
-                    inspection_session.exam_class = inspection_center.exam_class
-                    inspection_session.subject = inspection_center.subject
-                    inspection_session.save()
-            messages.success(request, 'Inspection sessions submitted successfully.')
-            del request.session['validated_inspection_center_id']
-            return redirect('inspection:handle_inspection_session')
+                if form.is_valid():
+                    # Check if all required fields for a complete session are filled
+                    required_fields = [
+                        form.cleaned_data.get('inspection_room'),
+                        form.cleaned_data.get('present') is not None,
+                        form.cleaned_data.get('absent') is not None,
+                        form.cleaned_data.get('scripts_counted') is not None,
+                        form.cleaned_data.get('inspector_initials')
+                    ]
+                    
+                    # Only save if all required fields are filled
+                    if all(required_fields):
+                        inspection_session = form.save(commit=False)
+                        inspection_session.exam_year = inspection_center.exam_year
+                        inspection_session.exam_class = inspection_center.exam_class
+                        inspection_session.subject = inspection_center.subject
+                        inspection_session.save()
+                        sessions_saved += 1
+                    else:
+                        sessions_skipped += 1
+
+            if sessions_saved > 0:
+                messages.success(
+                    request, 
+                    f'Successfully saved {sessions_saved} inspection sessions. '
+                    f'{sessions_skipped} incomplete sessions were skipped.'
+                )
+                # Only remove session ID if at least one session was saved
+                del request.session['validated_inspection_center_id']
+                return redirect('inspection:handle_inspection_session')
+            else:
+                messages.warning(
+                    request,
+                    'No sessions were saved. Please fill in all required fields for at least one session.'
+                )
         else:
             messages.error(request, 'There were errors in the submitted data.')
+
     else:
         inspection_room = inspection_center.inspectionroom_set.first()
         initial_data = []
@@ -362,4 +392,15 @@ def handle_inspection_session(request):
         'has_sessions': has_sessions,
         'sessions': sessions,
     }
+    # Add validation requirements to context
+    context.update({
+        'required_fields': [
+            'inspection_room',
+            'present',
+            'absent',
+            'scripts_counted',
+            'inspector_initials'
+        ]
+    })
+    
     return render(request, 'inspection_session_sheet.html', context)

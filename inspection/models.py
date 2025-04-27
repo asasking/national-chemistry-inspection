@@ -48,8 +48,8 @@ class InspectionRoom(models.Model):
 
 class Session(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
-    name = models.CharField(max_length=100, unique=True)
-    code = models.CharField(max_length=10, unique=True, blank=True, null=True)  # e.g 3A
+    name = models.CharField(max_length=100)
+    code = models.CharField(max_length=10, blank=True, null=True)  # e.g 3A
 
     class Meta:
         ordering = ['name']
