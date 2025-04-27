@@ -13,6 +13,9 @@ class InspectionCenter(models.Model):
     # if the single subject is inspected per inspection center then i have assumed so
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspected', null=True, blank=True) 
 
+
+    def __str__(self):
+        return f"{self.name} - {self.location} ({self.exam_year})"
     class Meta:
         ordering = ['name', "subject"]
         unique_together = ('name', 'location', 'exam_year', 'subject', 'exam_class')

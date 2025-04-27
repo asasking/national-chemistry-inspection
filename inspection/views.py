@@ -267,8 +267,12 @@ def handle_inspection_session(request):
         return redirect(reverse('inspection:validate_inspection_center'))
 
     inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+    
+    # Check if subject has sessions
+    has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
+    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
 
-    # Get center registrations for this subject and exam class
+    # Get center registrations
     center_registrations = CenterRegistration.objects.filter(
         exam_class=inspection_center.exam_class,
         subject=inspection_center.subject,
@@ -299,9 +303,9 @@ def handle_inspection_session(request):
     else:
         inspection_room = inspection_center.inspectionroom_set.first()
         initial_data = []
-        
+
         if not has_sessions:
-            # Handle standalone subjects as before
+            # Handle standalone subjects
             for reg in center_registrations:
                 initial_data.append({
                     'exam_center': reg.center,
@@ -313,12 +317,23 @@ def handle_inspection_session(request):
                     'sitting_plan_present': False,
                     'certificate_of_invigilation_present': False,
                 })
-        
-        # Debug print
-        print(f"Initial data created: {len(initial_data)} items")
-        print(f"data: {reg.center.name}")
-        
-        # Create formset with initial data and proper form count
+        else:
+            # Handle subjects with sessions
+            for reg in center_registrations:
+                for session in sessions:
+                    initial_data.append({
+                        'exam_center': reg.center,
+                        'inspection_room': inspection_room.id if inspection_room else None,
+                        'subject_session': session.id,
+                        'scripts_counted': 0,
+                        'present': 0,
+                        'absent': 0,
+                        'isal_present': False,
+                        'sitting_plan_present': False,
+                        'certificate_of_invigilation_present': False,
+                    })
+
+        # Create formset with initial data
         formset = InspectionSessionFormSet(
             queryset=InspectionSession.objects.none(),
             initial=initial_data,
@@ -329,8 +344,16 @@ def handle_inspection_session(request):
         formset.min_num = len(initial_data)
         formset.max_num = len(initial_data)
 
-    has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
+    # Group forms by center for session-based subjects
+    if has_sessions:
+        center_groups = {}
+        for form in formset:
+            center = form.initial.get('exam_center')
+            if center:
+                if center not in center_groups:
+                    center_groups[center] = []
+                center_groups[center].append(form)
+        formset.center_groups = center_groups
 
     context = {
         'inspection_center': inspection_center,

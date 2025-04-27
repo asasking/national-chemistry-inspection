@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 {% load inspection_tags %}
+
+{% load widget_tweaks %}
 {% block extra_css %}
 <style>
     .inspection-header { background-color: #f8f9fa; padding: 1.5rem; border-radius: 0.25rem; margin-bottom: 1.5rem; }
@@ -93,26 +95,29 @@
         margin-left: 0.5rem;
     }
 
+    .sessions-list .session-toggle {
+        cursor: pointer;
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.25rem;
+        transition: all 0.2s;
+    }
+
+    .sessions-list .session-toggle:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+
     .session-row {
         display: none;
-        background-color: #f8f9fa;
+        background-color: rgba(0,0,0,0.02);
     }
 
     .session-row.expanded {
         display: table-row;
     }
 
-    .session-toggle {
-        cursor: pointer;
-        color: #0056b3;
-    }
-
-    .session-toggle:hover {
-        text-decoration: underline;
-    }
-
     .session-status {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         padding: 0.2rem 0.5rem;
         border-radius: 0.25rem;
         margin-left: 0.5rem;
@@ -127,6 +132,36 @@
         background-color: #dc3545;
         color: white;
     }
+
+    /* Add to your existing styles */
+.session-toggle {
+    transition: all 0.2s;
+    min-width: 120px;
+    text-align: left;
+    position: relative;
+    padding-right: 2.5rem;
+}
+
+.session-toggle .session-status {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.session-details {
+    background-color: #f8f9fa;
+}
+
+.session-form {
+    border-radius: 0.25rem;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
 </style>
 {% endblock %}
 
@@ -225,98 +260,174 @@
                     </tr>
                 </thead>
                 <tbody id="formsetBody">
-                    <!-- Formset Rows -->
-
-                    
-                    {% if formset.forms %} 
-                    {% if not has_sessions %}
-                    <!-- Regular standalone subject handling -->
-                    {% for form in formset %}
-                    <tr class="form-row">
-                        <td class="text-center">{{ forloop.counter }}</td>
-                        
-                        <!-- Center Details - Fixed -->
-                        <td>
-                            {% with center=form.initial.exam_center|default:form.exam_center.value %}
-                            {{ center.name }}
-                            {% endwith %}
-                        </td>
-                        <td>
-                            {% with center=form.initial.exam_center|default:form.exam_center.value %}
-                            {{ center.Center_number }}
-                            {% endwith %}
-                        </td>
-                        {{ form.exam_center.as_hidden }}
-                        
-                        <td>{{ form.inspection_room }}</td>
+                    {% if formset.forms %}
+                        {% if not has_sessions %}
+                            <!-- Regular standalone subject handling -->
+                            {% for form in formset %}
+                            <tr class="form-row">
+                                <td class="text-center">{{ forloop.counter }}</td>
+                                
+                                <!-- Center Details - Fixed -->
+                                <td>
+                                    {% with center=form.initial.exam_center|default:form.exam_center.value %}
+                                    {{ center.name }}
+                                    {% endwith %}
+                                </td>
+                                <td>
+                                    {% with center=form.initial.exam_center|default:form.exam_center.value %}
+                                    {{ center.Center_number }}
+                                    {% endwith %}
+                                </td>
+                                {{ form.exam_center.as_hidden }}
+                                
+                                <td>{{ form.inspection_room }}</td>
 
 
-                        
-                        
-                        {% if has_sessions %}
-                        <td>{{ form.subject_session }}</td>
+                                
+                                
+                                {% if has_sessions %}
+                                <td>{{ form.subject_session }}</td>
+                                {% endif %}
+                                
+                                <!-- Outside Information -->
+                                <td>{{ form.present }}</td>
+                                <td>{{ form.absent }}</td>
+                                
+                                <!-- Inside Information -->
+                                <td>{{ form.scripts_counted }}</td>
+                                <td>{{ form.isal_present }}</td>
+                                <td>{{ form.sitting_plan_present }}</td>
+                                <td>{{ form.certificate_of_invigilation_present }}</td>
+                                
+                                <!-- Inspector Details -->
+                                <td>{{ form.inspector_initials }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <!-- Subjects with sessions -->
+                            <table class="table table-bordered table-hover">
+                                <thead class="sticky-header">
+                                    <tr>
+                                        <th class="text-center">#</th>
+                                        <th>Center Name</th>
+                                        <th>Center Number</th>
+                                        <th>Available Sessions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for center, forms in formset.center_groups.items %}
+                                    <tr class="center-row">
+                                        <td class="text-center">{{ forloop.counter }}</td>
+                                        <td>{{ center.name }}</td>
+                                        <td>{{ center.Center_number }}</td>
+                                        <td>
+                                            <div class="sessions-list d-flex flex-wrap gap-2">
+                                                {% for form in forms %}
+                                                <button type="button" 
+                                                        class="session-toggle btn btn-outline-primary btn-sm" 
+                                                        data-center="{{ center.id }}" 
+                                                        data-session="{{ form.initial.subject_session }}">
+                                                    {{ form.initial.subject_session|get_session_name }}
+                                                    <span class="session-status badge bg-danger" 
+                                                          id="status-{{ center.id }}-{{ form.initial.subject_session }}">
+                                                        Pending
+                                                    </span>
+                                                </button>
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Expandable session details -->
+                                    {% for form in forms %}
+                                    <tr class="session-details d-none" id="session-{{ center.id }}-{{ form.initial.subject_session }}">
+                                        <td colspan="4">
+                                            <div class="session-form p-3 bg-light">
+                                                <h5 class="mb-3">Session Details: {{ form.initial.subject_session|get_session_name }}</h5>
+                                                <div class="row g-3">
+                                                    <!-- Inspection Room -->
+                                                    <div class="col-md-3">
+                                                        <label class="form-label">Inspection Room</label>
+                                                        {{ form.inspection_room|add_class:"form-select" }}
+                                                    </div>
+                                                    
+                                                    <!-- Outside Information -->
+                                                    <div class="col-md-6">
+                                                        <div class="card">
+                                                            <div class="card-header bg-light">
+                                                                Outside Information
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <div class="row g-2">
+                                                                    <div class="col-md-6">
+                                                                        <label class="form-label">Present</label>
+                                                                        {{ form.present|add_class:"form-control" }}
+                                                                    </div>
+                                                                    <div class="col-md-6">
+                                                                        <label class="form-label">Absent</label>
+                                                                        {{ form.absent|add_class:"form-control" }}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Inside Information -->
+                                                    <div class="col-md-12">
+                                                        <div class="card">
+                                                            <div class="card-header bg-info text-white">
+                                                                Inside Information
+                                                            </div>
+                                                            <div class="card-body">
+                                                                <div class="row g-3">
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label">Scripts Counted</label>
+                                                                        {{ form.scripts_counted|add_class:"form-control" }}
+                                                                    </div>
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label">ISAL Present</label>
+                                                                        {{ form.isal_present|add_class:"form-check-input" }}
+                                                                    </div>
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label">Sitting Plan</label>
+                                                                        {{ form.sitting_plan_present|add_class:"form-check-input" }}
+                                                                    </div>
+                                                                    <div class="col-md-3">
+                                                                        <label class="form-label">Certificate</label>
+                                                                        {{ form.certificate_of_invigilation_present|add_class:"form-check-input" }}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Inspector Details -->
+                                                    <div class="col-md-3">
+                                                        <label class="form-label">Inspector Initials</label>
+                                                        {{ form.inspector_initials|add_class:"form-control" }}
+                                                    </div>
+
+                                                    <!-- Actions -->
+                                                    <div class="col-12">
+                                                        <button type="button" class="btn btn-success complete-session" 
+                                                                data-center="{{ center.id }}" 
+                                                                data-session="{{ form.initial.subject_session }}">
+                                                            <i class="fas fa-check me-1"></i> Complete Session
+                                                        </button>
+                                                        <button type="button" class="btn btn-secondary close-session ms-2">
+                                                            <i class="fas fa-times me-1"></i> Close
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                {{ form.exam_center.as_hidden }}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         {% endif %}
-                        
-                        <!-- Outside Information -->
-                        <td>{{ form.present }}</td>
-                        <td>{{ form.absent }}</td>
-                        
-                        <!-- Inside Information -->
-                        <td>{{ form.scripts_counted }}</td>
-                        <td>{{ form.isal_present }}</td>
-                        <td>{{ form.sitting_plan_present }}</td>
-                        <td>{{ form.certificate_of_invigilation_present }}</td>
-                        
-                        <!-- Inspector Details -->
-                        <td>{{ form.inspector_initials }}</td>
-                    </tr>
-                    {% endfor %}
-                    {% else %}
-                    <!-- Subjects with sessions -->
-                    {% regroup formset.forms by initial.exam_center as center_groups %}
-                    {% for center_group in center_groups %}
-                    <tr class="center-row">
-                        <td class="text-center">{{ forloop.counter }}</td>
-                        <td>{{ center_group.grouper.name }}</td>
-                        <td>{{ center_group.grouper.Center_number }}</td>
-                        <td colspan="9">
-                            <div class="sessions-list">
-                                {% for form in center_group.list %}
-                                <span class="session-toggle" data-center="{{ center_group.grouper.id }}" 
-                                      data-session="{{ form.initial.subject_session }}">
-                                    {{ form.subject_session|get_session_name }}
-                                    <span class="session-status session-incomplete" id="status-{{ center_group.grouper.id }}-{{ form.initial.subject_session }}">
-                                        Pending
-                                    </span>
-                                </span>
-                                {% endfor %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% for form in center_group.list %}
-                    <tr class="session-row" id="session-{{ center_group.grouper.id }}-{{ form.initial.subject_session }}">
-                        <td colspan="3"></td>
-                        <td>{{ form.inspection_room }}</td>
-                        <td>{{ form.subject_session }}</td>
-                        <td>{{ form.present }}</td>
-                        <td>{{ form.absent }}</td>
-                        <td>{{ form.scripts_counted }}</td>
-                        <td>{{ form.isal_present }}</td>
-                        <td>{{ form.sitting_plan_present }}</td>
-                        <td>{{ form.certificate_of_invigilation_present }}</td>
-                        <td>
-                            {{ form.inspector_initials }}
-                            <button type="button" class="btn btn-sm btn-success ml-2 complete-session" 
-                                    data-center="{{ center_group.grouper.id }}" 
-                                    data-session="{{ form.initial.subject_session }}">
-                                <i class="fas fa-check"></i>
-                            </button>
-                        </td>
-                        {{ form.exam_center.as_hidden }}
-                    </tr>
-                    {% endfor %}
-                    {% endfor %}
-                    {% endif %}
                     {% else %}
                     <tr>
                         <td colspan="12" class="text-center">No centers available for inspection.</td>
@@ -413,44 +524,55 @@ document.addEventListener('DOMContentLoaded', function() {
         toggle.addEventListener('click', function() {
             const centerId = this.dataset.center;
             const sessionId = this.dataset.session;
-            const sessionRow = document.getElementById(`session-${centerId}-${sessionId}`);
+            const sessionDetails = document.getElementById(`session-${centerId}-${sessionId}`);
             
-            // Close other open sessions
-            document.querySelectorAll('.session-row.expanded').forEach(row => {
-                if (row !== sessionRow) {
-                    row.classList.remove('expanded');
+            // Hide all other open session details
+            document.querySelectorAll('.session-details:not(.d-none)').forEach(detail => {
+                if (detail !== sessionDetails) {
+                    detail.classList.add('d-none');
                 }
             });
             
-            // Toggle current session
-            sessionRow.classList.toggle('expanded');
+            // Toggle current session details
+            sessionDetails.classList.toggle('d-none');
         });
     });
 
-    // Complete session handling
+    document.querySelectorAll('.close-session').forEach(button => {
+        button.addEventListener('click', function() {
+            const sessionDetails = this.closest('.session-details');
+            sessionDetails.classList.add('d-none');
+        });
+    });
+
     document.querySelectorAll('.complete-session').forEach(button => {
         button.addEventListener('click', function() {
             const centerId = this.dataset.center;
             const sessionId = this.dataset.session;
-            const sessionRow = document.getElementById(`session-${centerId}-${sessionId}`);
+            const sessionDetails = document.getElementById(`session-${centerId}-${sessionId}`);
             const statusBadge = document.getElementById(`status-${centerId}-${sessionId}`);
+            const sessionToggle = document.querySelector(`.session-toggle[data-center="${centerId}"][data-session="${sessionId}"]`);
             
             // Validate session data
-            const inputs = sessionRow.querySelectorAll('input[required]');
+            const inputs = sessionDetails.querySelectorAll('input[required], select[required]');
             let isValid = true;
             
             inputs.forEach(input => {
                 if (!input.value.trim()) {
                     isValid = false;
                     input.classList.add('is-invalid');
+                } else {
+                    input.classList.remove('is-invalid');
                 }
             });
 
             if (isValid) {
-                sessionRow.classList.remove('expanded');
                 statusBadge.textContent = 'Complete';
-                statusBadge.classList.remove('session-incomplete');
-                statusBadge.classList.add('session-complete');
+                statusBadge.classList.remove('bg-danger');
+                statusBadge.classList.add('bg-success');
+                sessionToggle.classList.remove('btn-outline-primary');
+                sessionToggle.classList.add('btn-success');
+                sessionDetails.classList.add('d-none');
             } else {
                 alert('Please fill in all required fields for this session');
             }
