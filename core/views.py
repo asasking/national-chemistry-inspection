@@ -6,6 +6,13 @@ import csv
 from django.views.decorators.http import require_http_methods
 from .models import Center
 
+
+def home(request):
+    return render(request, 'home.html')
+
+
+
+
 @require_http_methods(['GET', 'POST'])
 def upload_centers_csv(request):
     if request.method == 'POST':
