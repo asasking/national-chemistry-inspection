@@ -429,3 +429,6 @@ def handle_inspection_session(request):
     })
     
     return render(request, 'inspection_session_sheet.html', context)
+
+
+    
