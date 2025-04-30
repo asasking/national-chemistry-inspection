@@ -74,6 +74,12 @@
                 background-color: transparent !important;
                 border-bottom: 1px solid #000 !important;
             }
+
+            .form-field-wide {
+                background-color: transparent !important;
+                border-bottom: 2px solid #000 !important; /* Thicker bottom border */
+                min-height: 35px; /* Even more height in print */
+            }
         }
         
         /* Preview styles (visible only in browser) */
@@ -107,6 +113,26 @@
             display: inline-block;
             vertical-align: middle;
             margin: 0 auto;
+        }
+
+        /* Modified form field styles */
+        .form-field-wide {
+            border-bottom: 1px solid #000;
+            min-height: 30px;  /* Increased height */
+            display: inline-block;
+            min-width: 120px; /* Increased width */
+            width: 100%;      /* Take full width of cell */
+        }
+
+        /* Adjust table column widths */
+        .table th.wide-column {
+            min-width: 150px; /* Wider columns for inspection room and initials */
+            width: 150px;
+        }
+
+        .table td.wide-cell {
+            min-width: 150px;
+            padding: 8px 12px; /* More padding for writing space */
         }
     </style>
 </head>
@@ -142,12 +168,12 @@
             <table class="table table-bordered">
                 <thead>
                     <tr>
-                        <th rowspan="2" class="text-center">#</th>
+                        <th rowspan="2" class="text-center" style="width: 40px;">#</th>
                         <th colspan="2" class="text-center">Exam Center Details</th>
-                        <th rowspan="2" class="text-center">Inspection Room</th>
+                        <th rowspan="2" class="text-center wide-column">Inspection Room</th>
                         <th colspan="2" class="text-center">Outside Information</th>
                         <th colspan="4" class="text-center">Inside Information</th>
-                        <th rowspan="2" class="text-center">Inspector Initials</th>
+                        <th rowspan="2" class="text-center wide-column">Inspector Initials</th>
                     </tr>
                     <tr>
                         <th class="text-center">Center Name</th>
@@ -166,14 +192,18 @@
                         <td class="text-center">{{ forloop.counter }}</td>
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
-                        <td class="form-field"></td>
+                        <td class="wide-cell">
+                            <div class="form-field-wide"></div>
+                        </td>
                         <td class="text-center"><div class="number-field"></div></td>
                         <td class="text-center"><div class="number-field"></div></td>
                         <td class="text-center"><div class="number-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
-                        <td class="form-field"></td>
+                        <td class="wide-cell">
+                            <div class="form-field-wide"></div>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -201,15 +231,14 @@
             </div>
             
             <table class="table table-bordered">
-                <!-- Same headers as standalone template -->
                 <thead>
                     <tr>
-                        <th rowspan="2" class="text-center">#</th>
+                        <th rowspan="2" class="text-center" style="width: 40px;">#</th>
                         <th colspan="2" class="text-center">Exam Center Details</th>
-                        <th rowspan="2" class="text-center">Inspection Room</th>
+                        <th rowspan="2" class="text-center wide-column">Inspection Room</th>
                         <th colspan="2" class="text-center">Outside Information</th>
                         <th colspan="4" class="text-center">Inside Information</th>
-                        <th rowspan="2" class="text-center">Inspector Initials</th>
+                        <th rowspan="2" class="text-center wide-column">Inspector Initials</th>
                     </tr>
                     <tr>
                         <th class="text-center">Center Name</th>
@@ -228,14 +257,18 @@
                         <td class="text-center">{{ forloop.counter }}</td>
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
-                        <td class="form-field"></td>
+                        <td class="wide-cell">
+                            <div class="form-field-wide"></div>
+                        </td>
                         <td class="text-center"><div class="number-field"></div></td>
                         <td class="text-center"><div class="number-field"></div></td>
                         <td class="text-center"><div class="number-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
-                        <td class="form-field"></td>
+                        <td class="wide-cell">
+                            <div class="form-field-wide"></div>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
