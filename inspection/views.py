@@ -5,7 +5,7 @@ from django.http import HttpResponse, HttpResponseRedirect
 import csv
 from django.views.decorators.http import require_http_methods
 from .models import InspectionCenter, InspectionRoom, Session, InspectionSession
-from core.models import Subject, ExamClass, CenterRegistration
+from core.models import Subject, ExamClass, CenterRegistration, Center
 from django.db.models import F, CharField, Value
 from django.db.models.functions import Concat
 
@@ -431,4 +431,28 @@ def handle_inspection_session(request):
     return render(request, 'inspection_session_sheet.html', context)
 
 
+def print_inspection_sheet(request, center_id):
+    inspection_center = get_object_or_404(InspectionCenter, id=center_id)
     
+    # Get all exam centers registered for this subject and exam class
+    exam_centers = Center.objects.filter(
+        registrations__subject=inspection_center.subject,
+        registrations__exam_class=inspection_center.exam_class,
+        registrations__exam_year=inspection_center.exam_year
+    ).distinct()
+
+    # Check if subject has sessions
+    subject_sessions = Session.objects.filter(subject=inspection_center.subject)
+    has_sessions = subject_sessions.exists()
+
+    context = {
+        'inspection_center': inspection_center,
+        'exam_centers': exam_centers,
+        'has_sessions': has_sessions,
+        'subject_sessions': subject_sessions if has_sessions else None,
+    }
+    
+    return render(request, 'print_inspection_sheet.html', context)
+
+
+

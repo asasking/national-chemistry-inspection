@@ -211,6 +211,9 @@
             <span class="ms-3 text-muted">
                 Total Centers: {{ center_registrations.count }}
             </span>
+            <a href="{% url 'inspection:print_inspection_sheet' center_id=inspection_center.id %}" class="btn btn-secondary" target="_blank">
+                <i class="fas fa-print"></i> Print Sheet
+            </a>
         </div>
 
         <!-- Totals Summary -->

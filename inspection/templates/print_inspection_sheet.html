@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+{% load inspection_tags %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NECTA Inspection Sheet</title>
+    
+    <!-- Include Bootstrap CSS directly -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Include Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* Print-specific styles */
+        @media print {
+            /* Hide non-printable elements */
+            .no-print {
+                display: none !important;
+            }
+            
+            /* Reset background colors for printing */
+            .table th, .table td {
+                background-color: transparent !important;
+                border: 1px solid #000 !important;
+            }
+            
+            /* Ensure page breaks between sessions */
+            .session-sheet {
+                page-break-before: always;
+            }
+            
+            /* Adjust font sizes for print */
+            body {
+                font-size: 11pt;
+            }
+            
+            th {
+                font-size: 10pt;
+                font-weight: bold;
+            }
+            
+            /* Remove shadows and fancy styling */
+            * {
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+            
+            /* Ensure full width */
+            .container-fluid {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            
+            /* Show table borders clearly */
+            .table {
+                border-collapse: collapse;
+                width: 100%;
+            }
+            
+            /* Header styling */
+            .print-header {
+                text-align: center;
+                margin-bottom: 20px;
+            }
+            
+            /* Remove table striping in print */
+            .table-striped tbody tr:nth-of-type(odd) {
+                background-color: transparent !important;
+            }
+
+            .number-field {
+                background-color: transparent !important;
+                border-bottom: 1px solid #000 !important;
+            }
+        }
+        
+        /* Preview styles (visible only in browser) */
+        .print-controls {
+            padding: 15px;
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        /* Additional print styles for form fields */
+        .form-field {
+            border-bottom: 1px solid #000;
+            min-height: 25px;
+            display: inline-block;
+            min-width: 80px;
+        }
+
+        .number-field {
+            border-bottom: 1px solid #000;
+            min-height: 25px;
+            display: inline-block;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .checkbox-field {
+            width: 20px;
+            height: 20px;
+            border: 1px solid #000;
+            display: inline-block;
+            vertical-align: middle;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Print Controls (hidden when printing) -->
+        <div class="print-controls no-print">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="fas fa-print"></i> Print Inspection Sheet
+            </button>
+            <a href="{% url 'inspection:handle_inspection_session' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Form
+            </a>
+        </div>
+
+        {% if not has_sessions %}
+        <!-- Standalone Subject Template - Single Sheet -->
+        <div class="print-sheet">
+            <div class="print-header">
+                <h3 class="text-center">NECTA INSPECTION SHEET</h3>
+                <div class="row mb-3">
+                    <div class="col-md-6 mx-auto">
+                        <table class="table table-sm">
+                            <tr><th>Subject:</th><td>{{ inspection_center.subject.name }}</td></tr>
+                            <tr><th>Exam Class:</th><td>{{ inspection_center.exam_class }}</td></tr>
+                            <tr><th>Exam Year:</th><td>{{ inspection_center.exam_year }}</td></tr>
+                            <tr><th>Date:</th><td>_______________________</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th rowspan="2" class="text-center">#</th>
+                        <th colspan="2" class="text-center">Exam Center Details</th>
+                        <th rowspan="2" class="text-center">Inspection Room</th>
+                        <th colspan="2" class="text-center">Outside Information</th>
+                        <th colspan="4" class="text-center">Inside Information</th>
+                        <th rowspan="2" class="text-center">Inspector Initials</th>
+                    </tr>
+                    <tr>
+                        <th class="text-center">Center Name</th>
+                        <th class="text-center">Center Number</th>
+                        <th class="text-center">Present</th>
+                        <th class="text-center">Absent</th>
+                        <th class="text-center">Scripts</th>
+                        <th class="text-center">ISAL</th>
+                        <th class="text-center">Sitting Plan</th>
+                        <th class="text-center">Certificate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for center in exam_centers %}
+                    <tr>
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td>{{ center.name }}</td>
+                        <td>{{ center.Center_number }}</td>
+                        <td class="form-field"></td>
+                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="checkbox-field"></div></td>
+                        <td class="text-center"><div class="checkbox-field"></div></td>
+                        <td class="text-center"><div class="checkbox-field"></div></td>
+                        <td class="form-field"></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% else %}
+        <!-- Session-based Subject Templates - Multiple Sheets -->
+        {% for subject_session in subject_sessions %}
+        <div class="session-sheet">
+            <div class="print-header">
+                <h3 class="text-center">NECTA INSPECTION SHEET</h3>
+                <h4 class="text-center">Session: {{ subject_session.name }} ({{ subject_session.code }})</h4>
+                <div class="row mb-3">
+                    <div class="col-md-6 mx-auto">
+                        <table class="table table-sm">
+                            <tr><th>Subject:</th><td>{{ inspection_center.subject.name }}</td></tr>
+                            <tr><th>Exam Class:</th><td>{{ inspection_center.exam_class }}</td></tr>
+                            <tr><th>Exam Year:</th><td>{{ inspection_center.exam_year }}</td></tr>
+                            <tr><th>Date:</th><td>_______________________</td></tr>
+                            <tr><th>Time:</th><td>_______________________</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <table class="table table-bordered">
+                <!-- Same headers as standalone template -->
+                <thead>
+                    <tr>
+                        <th rowspan="2" class="text-center">#</th>
+                        <th colspan="2" class="text-center">Exam Center Details</th>
+                        <th rowspan="2" class="text-center">Inspection Room</th>
+                        <th colspan="2" class="text-center">Outside Information</th>
+                        <th colspan="4" class="text-center">Inside Information</th>
+                        <th rowspan="2" class="text-center">Inspector Initials</th>
+                    </tr>
+                    <tr>
+                        <th class="text-center">Center Name</th>
+                        <th class="text-center">Center Number</th>
+                        <th class="text-center">Present</th>
+                        <th class="text-center">Absent</th>
+                        <th class="text-center">Scripts</th>
+                        <th class="text-center">ISAL</th>
+                        <th class="text-center">Sitting Plan</th>
+                        <th class="text-center">Certificate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for center in exam_centers %}
+                    <tr>
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td>{{ center.name }}</td>
+                        <td>{{ center.Center_number }}</td>
+                        <td class="form-field"></td>
+                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="checkbox-field"></div></td>
+                        <td class="text-center"><div class="checkbox-field"></div></td>
+                        <td class="text-center"><div class="checkbox-field"></div></td>
+                        <td class="form-field"></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="mt-4">
+                <p>Inspector's Name: _________________________ Signature: _________________________</p>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Include Bootstrap JS at the end -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
