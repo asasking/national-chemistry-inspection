@@ -31,7 +31,7 @@ class Subject(models.Model):
     
     class Meta:
         ordering = ['name'] 
-    unique_together = ('name', 'code')
+        unique_together = ('name', 'code')
     
 
 
