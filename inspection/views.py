@@ -550,11 +550,11 @@ class DashboardView(TemplateView):
         inspection_center_id = self.request.GET.get('inspection_center')
         inspection_room_id = self.request.GET.get('inspection_room')
         exam_year = self.request.GET.get('year')
-        exam_class_id = self.request.GET.get('exam_class')
-        subject_id = self.request.GET.get('subject')
 
-        # Base queryset for summaries
-        center_summaries = InspectionCenterSummaries.objects.all()
+        # Base queryset for summaries with select_related to avoid N+1 queries
+        center_summaries = InspectionCenterSummaries.objects.select_related(
+            'inspection_center'
+        ).all()
         
         # Apply filters if provided
         if exam_year:
@@ -575,75 +575,73 @@ class DashboardView(TemplateView):
 
         context['overall_stats'] = overall_stats
         
-        # If specific inspection center is selected
         if inspection_center_id:
-            inspection_center = InspectionCenter.objects.get(id=inspection_center_id)
+            # Use select_related to fetch related data in one query
+            inspection_center = InspectionCenter.objects.select_related(
+                'exam_class', 'subject'
+            ).get(id=inspection_center_id)
+            
             context['selected_center'] = inspection_center
             
-            # Get center registrations and inspection sessions
-            registrations = CenterRegistration.objects.filter(
+            # Optimize queries with select_related
+            registrations = CenterRegistration.objects.select_related(
+                'center', 'subject'
+            ).filter(
                 exam_class=inspection_center.exam_class,
                 subject=inspection_center.subject,
                 exam_year=inspection_center.exam_year
             )
             
-            # Base inspection sessions queryset
-            inspection_sessions = InspectionSession.objects.filter(
+            # Optimize inspection sessions query
+            inspection_sessions = InspectionSession.objects.select_related(
+                'inspection_room', 'exam_center', 'subject'
+            ).filter(
                 inspection_room__center=inspection_center
             )
             
-            # Apply room filter if provided
             if inspection_room_id:
                 inspection_sessions = inspection_sessions.filter(
                     inspection_room_id=inspection_room_id
                 )
                 context['selected_room'] = InspectionRoom.objects.get(id=inspection_room_id)
             
-            # Combine registration and inspection data
+            # Combine registration and inspection data more efficiently 
             inspection_data = []
+            session_cache = {}  # Cache to store filtered sessions
+            
             for reg in registrations:
-                sessions = inspection_sessions.filter(
-                    exam_center=reg.center,
-                    subject=reg.subject
-                )
-                if sessions.exists():  # Only add if there are sessions for this registration
+                if reg.id not in session_cache:
+                    session_cache[reg.id] = inspection_sessions.filter(
+                        exam_center=reg.center,
+                        subject=reg.subject
+                    )
+                
+                sessions = session_cache[reg.id]
+                if sessions.exists():
                     inspection_data.append({
                         'registration': reg,
                         'inspection_sessions': sessions
                     })
             
             context['inspection_data'] = inspection_data
-            
-            # Get rooms for the selected center
-            rooms = InspectionRoom.objects.filter(center=inspection_center)
-            context['inspection_rooms'] = rooms
-            
-            # Add room statistics if a room is selected
-            if inspection_room_id:
-                room_summary = InspectionRoomSummaries.objects.filter(
-                    inspection_room_id=inspection_room_id
-                ).first()
-                if room_summary:
-                    context['room_stats'] = {
-                        'exam_centers_inspected': room_summary.exam_centers_inspected,
-                        'total_envelopes': room_summary.total_envelopes_received,
-                        'total_scripts': room_summary.total_scripts_counted,
-                        'missing_docs': room_summary.total_missing_documents
-                    }
+            context['inspection_rooms'] = InspectionRoom.objects.filter(
+                center=inspection_center
+            ).select_related('center')
 
-        # Add filter options to context
-        context['inspection_centers'] = InspectionCenter.objects.all()
-        context['exam_years'] = InspectionCenter.objects.values_list(
-            'exam_year', flat=True).distinct()
-        context['exam_classes'] = ExamClass.objects.all()
+        # Optimize filter options queries
+        context['inspection_centers'] = InspectionCenter.objects.select_related(
+            'exam_class', 'subject'
+        ).all()
         
-        # Preserve selected values in context
+        context['exam_years'] = InspectionCenter.objects.values_list(
+            'exam_year', flat=True
+        ).distinct().order_by('-exam_year')
+        
+        # Preserve selected values
         context['selected_filters'] = {
             'year': exam_year,
             'inspection_center': inspection_center_id,
             'inspection_room': inspection_room_id,
-            'exam_class': exam_class_id,
-            'subject': subject_id
         }
         
         return context

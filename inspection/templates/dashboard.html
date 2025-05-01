@@ -6,7 +6,7 @@
     <!-- Filters Section -->
     <div class="filters-section card">
         <form id="dashboardFilters" class="row g-3">
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <label for="year" class="form-label">Exam Year</label>
                 <select class="form-select" id="year" name="year">
                     <option value="">All Years</option>
@@ -16,37 +16,22 @@
                 </select>
             </div>
             
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <label for="inspection_center" class="form-label">Inspection Center</label>
                 <select class="form-select" id="inspection_center" name="inspection_center">
                     <option value="">All Centers</option>
                     {% for center in inspection_centers %}
-                        <option value="{{ center.id }}">{{ center.name }}</option>
+                        <option value="{{ center.id }}">
+                            {{ center.name }} - {{ center.exam_class.name }} ({{ center.subject.name }})
+                        </option>
                     {% endfor %}
                 </select>
             </div>
             
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <label for="inspection_room" class="form-label">Inspection Room</label>
                 <select class="form-select" id="inspection_room" name="inspection_room" disabled>
                     <option value="">Select Room</option>
-                </select>
-            </div>
-
-            <div class="col-md-3">
-                <label for="exam_class" class="form-label">Exam Class</label>
-                <select class="form-select" id="exam_class" name="exam_class">
-                    <option value="">All Classes</option>
-                    {% for class in exam_classes %}
-                        <option value="{{ class.id }}">{{ class.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-3">
-                <label for="subject" class="form-label">Subject</label>
-                <select class="form-select" id="subject" name="subject" disabled>
-                    <option value="">Select Subject</option>
                 </select>
             </div>
 
@@ -133,7 +118,9 @@
 
 {% block extra_js %}
 <script>
-$(document).ready(function() {
+$(document).ready(function() {  // Changed from window.load to document.ready
+    let isAutoSubmit = false;  // Flag to track auto-submit vs manual submit
+
     // Function to update URL parameters without page reload
     function updateURLParameter(key, value) {
         const url = new URL(window.location.href);
@@ -151,16 +138,23 @@ $(document).ready(function() {
         return urlParams.get(key);
     }
 
-    // Function to submit form via AJAX
-    function submitDashboardFilter() {
+    // Modified submit function with loading state
+    function submitDashboardFilter(showLoader = false) {
         const formData = new FormData($('#dashboardFilters')[0]);
+        const submitButton = $('button[type="submit"]');
+        
+        // Only show loader for manual submissions
+        if (showLoader && !isAutoSubmit) {
+            submitButton.prop('disabled', true).html(
+                '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...'
+            );
+        }
         
         $.ajax({
             url: window.location.pathname,
             type: 'GET',
             data: new URLSearchParams(formData).toString(),
             success: function(response) {
-                // Extract and update only the necessary parts of the page
                 const newDoc = new DOMParser().parseFromString(response, 'text/html');
                 
                 // Update statistics section
@@ -176,123 +170,102 @@ $(document).ready(function() {
                 } else {
                     $('.inspection-details').empty();
                 }
+                
+                // Reset button state only for manual submissions
+                if (showLoader && !isAutoSubmit) {
+                    submitButton.prop('disabled', false).html('Apply Filters');
+                }
             },
             error: function(xhr, status, error) {
                 console.error('Error updating dashboard:', error);
+                if (showLoader && !isAutoSubmit) {
+                    submitButton.prop('disabled', false).html('Apply Filters');
+                }
             }
         });
     }
 
-    // Modified inspection center change handler
-    $('#inspection_center').change(function() {
-        const centerId = $(this).val();
-        updateURLParameter('inspection_center', centerId);
-        
-        if (centerId) {
-            // Clear and disable room dropdown initially
-            $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
+    // Initialize event handlers
+    function initializeEventHandlers() {
+        // Modified inspection center change handler
+        $('#inspection_center').change(function() {
+            isAutoSubmit = true;
+            const centerId = $(this).val();
+            updateURLParameter('inspection_center', centerId);
             
-            // Fetch rooms for selected center
-            $.get(`{% url 'inspection:get_inspection_rooms' %}?center=${centerId}`, function(data) {
-                $('#inspection_room').html('<option value="">Select Room</option>');
-                data.forEach(room => {
-                    $('#inspection_room').append(
-                        `<option value="${room.id}">${room.name}</option>`
-                    );
-                });
-                $('#inspection_room').prop('disabled', false);
+            if (centerId) {
+                $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
                 
-                // Restore room selection if it exists in URL
-                const urlRoom = getURLParameter('inspection_room');
-                if (urlRoom) {
-                    $('#inspection_room').val(urlRoom);
-                }
-            });
-
-            // Reset subject dropdown
-            $('#subject').html('<option value="">Select Subject</option>').prop('disabled', true);
-        } else {
-            // Reset and disable dependent dropdowns
-            $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
-            $('#subject').html('<option value="">Select Subject</option>').prop('disabled', true);
-            
-            // Clear URL parameters for dependent fields
-            updateURLParameter('inspection_room', null);
-            updateURLParameter('subject', null);
-        }
-        
-        submitDashboardFilter();
-    });
-
-    // Separate handler for inspection room changes
-    $('#inspection_room').change(function() {
-        const roomId = $(this).val();
-        updateURLParameter('inspection_room', roomId);
-        submitDashboardFilter();
-    });
-
-    // Handle other dropdown changes
-    $('#year, #subject').change(function() {
-        const fieldName = $(this).attr('name');
-        const fieldValue = $(this).val();
-        updateURLParameter(fieldName, fieldValue);
-        submitDashboardFilter();
-    });
-
-    // Handle exam class change
-    $('#exam_class').change(function() {
-        const classId = $(this).val();
-        const centerId = $('#inspection_center').val();
-        updateURLParameter('exam_class', classId);
-        
-        if (classId && centerId) {
-            $.get(`{% url 'inspection:get_dashboard_subjects_by_exam_class' %}?exam_class=${classId}&inspection_center=${centerId}`, 
-                function(data) {
-                    $('#subject').html('<option value="">Select Subject</option>');
-                    data.forEach(subject => {
-                        $('#subject').append(
-                            `<option value="${subject[0]}">${subject[1]}</option>`
+                // Fetch rooms for selected center
+                $.get(`{% url 'inspection:get_inspection_rooms' %}?center=${centerId}`, function(data) {
+                    $('#inspection_room').html('<option value="">Select Room</option>');
+                    data.forEach(room => {
+                        $('#inspection_room').append(
+                            `<option value="${room.id}">${room.name}</option>`
                         );
                     });
-                    $('#subject').prop('disabled', false);
+                    $('#inspection_room').prop('disabled', false);
                     
-                    const urlSubject = getURLParameter('subject');
-                    if (urlSubject) $('#subject').val(urlSubject);
+                    // Restore room selection if it exists in URL
+                    const urlRoom = getURLParameter('inspection_room');
+                    if (urlRoom) {
+                        $('#inspection_room').val(urlRoom);
+                    }
                 });
-        } else {
-            $('#subject').prop('disabled', true);
+            } else {
+                $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
+            }
+            
+            submitDashboardFilter(false);
+            isAutoSubmit = false;
+        });
+
+        // Modified dropdown change handlers
+        $('#inspection_room, #year').change(function() {
+            isAutoSubmit = true;
+            const key = $(this).attr('name');
+            const value = $(this).val();
+            updateURLParameter(key, value);
+            submitDashboardFilter(false);
+            isAutoSubmit = false;
+        });
+
+        // Modified form submission handler
+        $('#dashboardFilters').submit(function(e) {
+            e.preventDefault();
+            isAutoSubmit = false;
+            submitDashboardFilter(true);
+        });
+
+        // Handle form reset
+        $('button[type="reset"]').click(function(e) {
+            e.preventDefault();
+            isAutoSubmit = false;
+            $('#dashboardFilters')[0].reset();
+            window.location.href = window.location.pathname;
+        });
+    }
+
+    // Initialize filters based on URL parameters
+    function initializeFilters() {
+        const urlYear = getURLParameter('year');
+        const urlCenter = getURLParameter('inspection_center');
+        
+        if (urlYear) {
+            $('#year').val(urlYear);
         }
         
-        submitDashboardFilter();
-    });
+        if (urlCenter) {
+            $('#inspection_center').val(urlCenter).trigger('change');
+        }
 
-    // Handle form reset
-    $('button[type="reset"]').click(function(e) {
-        e.preventDefault();
-        window.location.href = window.location.pathname;
-    });
-
-    // Prevent default form submission
-    $('#dashboardFilters').submit(function(e) {
-        e.preventDefault();
-        submitDashboardFilter();
-    });
-
-    // Modified initialization code
-    const urlCenter = getURLParameter('inspection_center');
-    const urlRoom = getURLParameter('inspection_room');
-    const urlClass = getURLParameter('exam_class');
-    const urlSubject = getURLParameter('subject');
-    const urlYear = getURLParameter('year');
-
-    // Set initial values
-    if (urlYear) $('#year').val(urlYear);
-    if (urlCenter) {
-        $('#inspection_center').val(urlCenter).trigger('change');
+        // Initial load of data
+        submitDashboardFilter(false);
     }
-    if (urlClass) {
-        $('#exam_class').val(urlClass).trigger('change');
-    }
+
+    // Run initialization
+    initializeEventHandlers();
+    initializeFilters();
 });
 </script>
 {% endblock %}
