@@ -46,10 +46,12 @@ class InspectionSessionAdmin(admin.ModelAdmin):
     list_display = (
         'inspection_room', 
         'exam_center', 
-        'subject', 
+        'subject',
         'subject_session',
         'exam_year',
         'scripts_counted',
+        'present',
+        'absent',
         'inspector_initials'
     )
     list_filter = (
@@ -67,6 +69,24 @@ class InspectionSessionAdmin(admin.ModelAdmin):
     readonly_fields = ('inspection_date', 'date_modified')
     ordering = ('-inspection_date',)
     list_per_page = 20
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('inspection_room', 'exam_center', 'subject', 'subject_session', 'exam_year', 'exam_class')
+        }),
+        ('Envelope Contents', {
+            'fields': ('scripts_counted', 'isal_present', 'sitting_plan_present', 'certificate_of_invigilation_present')
+        }),
+        ('Attendance Information', {
+            'fields': ('present', 'absent')
+        }),
+        ('Inspector Details', {
+            'fields': ('inspector_initials',)
+        }),
+        ('System Fields', {
+            'fields': ('inspection_date', 'date_modified'),
+            'classes': ('collapse',)
+        })
+    )
 
 @admin.register(InspectionRoomSummaries)
 class InspectionRoomSummariesAdmin(admin.ModelAdmin):
@@ -75,16 +95,21 @@ class InspectionRoomSummariesAdmin(admin.ModelAdmin):
         'exam_centers_inspected',
         'total_envelopes_received',
         'total_scripts_counted',
-        'get_documents_issues'
+        'total_missing_documents'
+    )
+    readonly_fields = (
+        'exam_centers_inspected',
+        'total_envelopes_received',
+        'total_scripts_counted',
+        'exam_sessions_missing_ISAL',
+        'exam_sessions_missing_sitting_plan',
+        'exam_sessions_missing_certificate_of_invigilation',
+        'total_missing_documents'
     )
     list_filter = ('inspection_room__center',)
     search_fields = ('inspection_room__name', 'inspection_room__center__name')
     ordering = ('inspection_room',)
     list_per_page = 20
-
-    def get_documents_issues(self, obj):
-        return obj.exam_sessions_missing_ISAL + obj.exam_sessions_missing_sitting_plan + obj.exam_sessions_missing_certificate_of_invigilation
-    get_documents_issues.short_description = 'Total Document Issues'
 
 @admin.register(InspectionCenterSummaries)
 class InspectionCenterSummariesAdmin(admin.ModelAdmin):
@@ -92,8 +117,23 @@ class InspectionCenterSummariesAdmin(admin.ModelAdmin):
         'inspection_center',
         'total_envelopes_received',
         'total_exam_centers_inspected',
+        'total_inspection_rooms',
+        'total_presentees',
+        'total_absentees',
+        'total_scripts_counted',
+        'total_document_issues'
+    )
+    readonly_fields = (
+        'total_envelopes_received',
+        'total_exam_centers_inspected',
+        'inspection_session_missing_ISAL',
+        'inspection_session_missing_sitting_plan',
+        'inspection_session_missing_certificate_of_invigilation',
         'total_document_issues',
-        'total_inspection_rooms'
+        'total_inspection_rooms',
+        'total_presentees',
+        'total_scripts_counted',
+        'total_absentees'
     )
     list_filter = ('inspection_center',)
     search_fields = ('inspection_center__name',)

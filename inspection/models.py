@@ -135,7 +135,9 @@ class InspectionRoomSummaries(models.Model):
     exam_sessions_missing_certificate_of_invigilation =models.IntegerField(default=0)
     total_missing_documents = models.IntegerField(default=0)
 
-
+    def __str__(self):
+        return f"{self.inspection_room.name} - {self.exam_centers_inspected} exam centers inspected - {self.total_envelopes_received} envelopes received - {self.total_scripts_counted} scripts counted"
+    
 class InspectionCenterSummaries(models.Model):
     inspection_center = models.ForeignKey(InspectionCenter, related_name="inspection_center_summaries", on_delete=models.CASCADE,)
     total_envelopes_received = models.IntegerField(default=0)
@@ -149,7 +151,8 @@ class InspectionCenterSummaries(models.Model):
     total_scripts_counted = models.IntegerField(default=0)
     total_absentees = models.IntegerField(default=0)
 
-
+    def __str__(self):
+        return f"{self.inspection_center.name} - {self.total_envelopes_received} envelopes received - {self.total_exam_centers_inspected} exam centers inspected - {self.total_inspection_rooms} inspection rooms - {self.total_presentees} presentees - {self.total_absentees} absentees - {self.total_scripts_counted} scripts counted"
 
 
 
