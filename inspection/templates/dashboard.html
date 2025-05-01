@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Filters Section -->
+    <div class="filters-section card">
+        <form id="dashboardFilters" class="row g-3">
+            <div class="col-md-3">
+                <label for="year" class="form-label">Exam Year</label>
+                <select class="form-select" id="year" name="year">
+                    <option value="">All Years</option>
+                    {% for year in exam_years %}
+                        <option value="{{ year }}">{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label for="inspection_center" class="form-label">Inspection Center</label>
+                <select class="form-select" id="inspection_center" name="inspection_center">
+                    <option value="">All Centers</option>
+                    {% for center in inspection_centers %}
+                        <option value="{{ center.id }}">{{ center.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label for="inspection_room" class="form-label">Inspection Room</label>
+                <select class="form-select" id="inspection_room" name="inspection_room" disabled>
+                    <option value="">Select Room</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="exam_class" class="form-label">Exam Class</label>
+                <select class="form-select" id="exam_class" name="exam_class">
+                    <option value="">All Classes</option>
+                    {% for class in exam_classes %}
+                        <option value="{{ class.id }}">{{ class.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="subject" class="form-label">Subject</label>
+                <select class="form-select" id="subject" name="subject" disabled>
+                    <option value="">Select Subject</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Apply Filters</button>
+                <button type="reset" class="btn btn-secondary">Reset</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="statistics-section row mt-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Total Centers</h5>
+                    <p class="card-text">{{ overall_stats.total_centers|default:0 }}</p>
+                </div>
+            </div>
+        </div>
+        <!-- Add more statistics cards -->
+    </div>
+
+    <!-- Inspection Details Table (shown only when center is selected) -->
+    {% if selected_center %}
+    <div class="inspection-details mt-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Inspection Details - {{ selected_center.name }}</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Exam Center</th>
+                            <th>Subject</th>
+                            <th>Registered</th>
+                            <th>Inspection Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for data in inspection_data %}
+                        <tr>
+                            <td>{{ data.registration.center.name }}</td>
+                            <td>{{ data.registration.subject.name }}</td>
+                            <td>{{ data.registration.registered_candidates }}</td>
+                            <td>
+                                {% if data.inspection_sessions %}
+                                    <span class="badge bg-success">Inspected</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if data.inspection_sessions %}
+                                <button class="btn btn-sm btn-info" 
+                                        data-bs-toggle="collapse" 
+                                        data-bs-target="#sessions-{{ data.registration.id }}">
+                                    View Sessions
+                                </button>
+                                <div id="sessions-{{ data.registration.id }}" class="collapse mt-2">
+                                    {% for session in data.inspection_sessions %}
+                                    <div class="inspection-session-details">
+                                        <small>Room: {{ session.inspection_room.name }}</small><br>
+                                        <small>Scripts: {{ session.scripts_counted }}</small><br>
+                                        <small>Present: {{ session.present }} | Absent: {{ session.absent }}</small>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Function to update URL parameters without page reload
+    function updateURLParameter(key, value) {
+        const url = new URL(window.location.href);
+        if (value) {
+            url.searchParams.set(key, value);
+        } else {
+            url.searchParams.delete(key);
+        }
+        window.history.pushState({}, '', url);
+    }
+
+    // Function to get URL parameter
+    function getURLParameter(key) {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get(key);
+    }
+
+    // Function to submit form via AJAX
+    function submitDashboardFilter() {
+        const formData = new FormData($('#dashboardFilters')[0]);
+        
+        $.ajax({
+            url: window.location.pathname,
+            type: 'GET',
+            data: new URLSearchParams(formData).toString(),
+            success: function(response) {
+                // Extract and update only the necessary parts of the page
+                const newDoc = new DOMParser().parseFromString(response, 'text/html');
+                
+                // Update statistics section
+                $('.statistics-section').html(
+                    $(newDoc).find('.statistics-section').html()
+                );
+                
+                // Update inspection details if present
+                if ($(newDoc).find('.inspection-details').length) {
+                    $('.inspection-details').html(
+                        $(newDoc).find('.inspection-details').html()
+                    );
+                } else {
+                    $('.inspection-details').empty();
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error updating dashboard:', error);
+            }
+        });
+    }
+
+    // Modified inspection center change handler
+    $('#inspection_center').change(function() {
+        const centerId = $(this).val();
+        updateURLParameter('inspection_center', centerId);
+        
+        if (centerId) {
+            // Clear and disable room dropdown initially
+            $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
+            
+            // Fetch rooms for selected center
+            $.get(`{% url 'inspection:get_inspection_rooms' %}?center=${centerId}`, function(data) {
+                $('#inspection_room').html('<option value="">Select Room</option>');
+                data.forEach(room => {
+                    $('#inspection_room').append(
+                        `<option value="${room.id}">${room.name}</option>`
+                    );
+                });
+                $('#inspection_room').prop('disabled', false);
+                
+                // Restore room selection if it exists in URL
+                const urlRoom = getURLParameter('inspection_room');
+                if (urlRoom) {
+                    $('#inspection_room').val(urlRoom);
+                }
+            });
+
+            // Reset subject dropdown
+            $('#subject').html('<option value="">Select Subject</option>').prop('disabled', true);
+        } else {
+            // Reset and disable dependent dropdowns
+            $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
+            $('#subject').html('<option value="">Select Subject</option>').prop('disabled', true);
+            
+            // Clear URL parameters for dependent fields
+            updateURLParameter('inspection_room', null);
+            updateURLParameter('subject', null);
+        }
+        
+        submitDashboardFilter();
+    });
+
+    // Separate handler for inspection room changes
+    $('#inspection_room').change(function() {
+        const roomId = $(this).val();
+        updateURLParameter('inspection_room', roomId);
+        submitDashboardFilter();
+    });
+
+    // Handle other dropdown changes
+    $('#year, #subject').change(function() {
+        const fieldName = $(this).attr('name');
+        const fieldValue = $(this).val();
+        updateURLParameter(fieldName, fieldValue);
+        submitDashboardFilter();
+    });
+
+    // Handle exam class change
+    $('#exam_class').change(function() {
+        const classId = $(this).val();
+        const centerId = $('#inspection_center').val();
+        updateURLParameter('exam_class', classId);
+        
+        if (classId && centerId) {
+            $.get(`{% url 'inspection:get_dashboard_subjects_by_exam_class' %}?exam_class=${classId}&inspection_center=${centerId}`, 
+                function(data) {
+                    $('#subject').html('<option value="">Select Subject</option>');
+                    data.forEach(subject => {
+                        $('#subject').append(
+                            `<option value="${subject[0]}">${subject[1]}</option>`
+                        );
+                    });
+                    $('#subject').prop('disabled', false);
+                    
+                    const urlSubject = getURLParameter('subject');
+                    if (urlSubject) $('#subject').val(urlSubject);
+                });
+        } else {
+            $('#subject').prop('disabled', true);
+        }
+        
+        submitDashboardFilter();
+    });
+
+    // Handle form reset
+    $('button[type="reset"]').click(function(e) {
+        e.preventDefault();
+        window.location.href = window.location.pathname;
+    });
+
+    // Prevent default form submission
+    $('#dashboardFilters').submit(function(e) {
+        e.preventDefault();
+        submitDashboardFilter();
+    });
+
+    // Modified initialization code
+    const urlCenter = getURLParameter('inspection_center');
+    const urlRoom = getURLParameter('inspection_room');
+    const urlClass = getURLParameter('exam_class');
+    const urlSubject = getURLParameter('subject');
+    const urlYear = getURLParameter('year');
+
+    // Set initial values
+    if (urlYear) $('#year').val(urlYear);
+    if (urlCenter) {
+        $('#inspection_center').val(urlCenter).trigger('change');
+    }
+    if (urlClass) {
+        $('#exam_class').val(urlClass).trigger('change');
+    }
+});
+</script>
+{% endblock %}

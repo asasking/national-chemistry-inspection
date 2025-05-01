@@ -1,0 +1,1871 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Data Management - CSV Upload{% endblock %}
+
+{% block extra_head %}
+<style>
+    :root {
+        --primary: #3498db;
+        --secondary: #2ecc71;
+        --danger: #e74c3c;
+        --warning: #f39c12;
+        --light: #f8f9fa;
+        --dark: #343a40;
+        --success: #28a745;
+        --info: #17a2b8;
+    }
+    
+    .upload-container {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .upload-container:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    
+    .upload-header {
+        background: linear-gradient(135deg, var(--primary), #4a69bd);
+        color: white;
+        padding: 1.5rem;
+        font-weight: 600;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .upload-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 70%);
+        animation: pulse 8s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.05); opacity: 0.3; }
+        100% { transform: scale(1); opacity: 0.5; }
+    }
+    
+    .upload-body {
+        padding: 2rem;
+    }
+    
+    .file-drop-area {
+        position: relative;
+        border: 2px dashed #ccc;
+        border-radius: 8px;
+        padding: 3rem 2rem;
+        text-align: center;
+        transition: all 0.3s;
+        background: #f9f9f9;
+        cursor: pointer;
+        margin-bottom: 1.5rem;
+    }
+    
+    .file-drop-area.is-active {
+        border-color: var(--primary);
+        background-color: rgba(52, 152, 219, 0.05);
+    }
+    
+    .file-input {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+    
+    .csv-preview {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        margin-top: 1rem;
+        background: white;
+        display: none;
+    }
+    
+    .csv-preview.show {
+        display: block;
+        animation: fadeIn 0.5s;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .entity-management {
+        margin-top: 3rem;
+    }
+    
+    .nav-tabs .nav-link {
+        border: none;
+        color: var(--dark);
+        position: relative;
+        font-weight: 500;
+        padding: 1rem 1.5rem;
+        transition: all 0.3s;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: var(--primary);
+        background: transparent;
+        border-bottom: 3px solid var(--primary);
+    }
+    
+    .nav-tabs .nav-link:hover {
+        color: var(--primary);
+    }
+    
+    .tab-content {
+        padding: 2rem;
+        background: white;
+        border-radius: 0 0 8px 8px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+    }
+    
+    .entity-table-container {
+        overflow-x: auto;
+    }
+    
+    .entity-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    
+    .entity-table th {
+        background: #f8f9fa;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--dark);
+        border-bottom: 2px solid #dee2e6;
+    }
+    
+    .entity-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #eee;
+        vertical-align: middle;
+    }
+    
+    .entity-table tbody tr {
+        transition: background-color 0.2s;
+    }
+    
+    .entity-table tbody tr:hover {
+        background-color: rgba(52, 152, 219, 0.05);
+    }
+    
+    .btn-action {
+        padding: 0.375rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.875rem;
+        transition: all 0.2s;
+        margin-right: 0.25rem;
+    }
+    
+    .btn-edit {
+        color: white;
+        background-color: var(--warning);
+        border: none;
+    }
+    
+    .btn-delete {
+        color: white;
+        background-color: var(--danger);
+        border: none;
+    }
+    
+    .btn-add {
+        color: white;
+        background-color: var(--success);
+        border: none;
+        margin-bottom: 1rem;
+    }
+    
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .upload-info {
+        background: #f8f9fa;
+        border-left: 4px solid var(--info);
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+    }
+    
+    .template-download {
+        display: inline-block;
+        margin-top: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+    }
+    
+    .template-download:hover {
+        text-decoration: underline;
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 0.35em 0.65em;
+        font-size: 0.75em;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+        border-radius: 0.25rem;
+        margin-left: 0.5rem;
+    }
+    
+    .badge-primary {
+        background-color: var(--primary);
+    }
+    
+    .badge-success {
+        background-color: var(--success);
+    }
+    
+    .upload-progress-container {
+        height: 4px;
+        width: 100%;
+        background-color: #f0f0f0;
+        border-radius: 4px;
+        margin: 1rem 0;
+        overflow: hidden;
+        display: none;
+    }
+    
+    .upload-progress {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, var(--primary), var(--secondary));
+        transition: width 0.3s ease;
+    }
+
+    /* Modal styling */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.5);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .modal.show {
+        display: block;
+        opacity: 1;
+    }
+    
+    .modal-content {
+        background-color: #fefefe;
+        margin: 10% auto;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        width: 80%;
+        max-width: 600px;
+        transform: translateY(-20px);
+        transition: transform 0.3s ease;
+        overflow: hidden;
+    }
+    
+    .modal.show .modal-content {
+        transform: translateY(0);
+    }
+    
+    .modal-header {
+        padding: 1rem 1.5rem;
+        background: linear-gradient(135deg, var(--primary), #4a69bd);
+        color: white;
+        position: relative;
+    }
+    
+    .modal-title {
+        margin: 0;
+        font-weight: 600;
+    }
+    
+    .modal-close {
+        position: absolute;
+        right: 1rem;
+        top: 1rem;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: white;
+        background: none;
+        border: none;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+    }
+    
+    .modal-close:hover {
+        opacity: 1;
+    }
+    
+    .modal-body {
+        padding: 1.5rem;
+    }
+    
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+    }
+    
+    .form-group {
+        margin-bottom: 1rem;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+    }
+    
+    .form-control {
+        display: block;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+        line-height: 1.5;
+        color: #495057;
+        background-color: #fff;
+        background-clip: padding-box;
+        border: 1px solid #ced4da;
+        border-radius: 0.25rem;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+    
+    .form-control:focus {
+        border-color: var(--primary);
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+    }
+    
+    .btn-primary {
+        color: #fff;
+        background-color: var(--primary);
+        border: none;
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+        border-radius: 0.25rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .btn-primary:hover {
+        background-color: #2980b9;
+    }
+    
+    .btn-secondary {
+        color: #fff;
+        background-color: #6c757d;
+        border: none;
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+        border-radius: 0.25rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-right: 0.5rem;
+    }
+    
+    .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .entity-table th, .entity-table td {
+            padding: 0.5rem;
+        }
+        
+        .btn-action {
+            padding: 0.25rem 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">Data Management System</h1>
+            
+            <!-- Messages Section -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- CSV Upload Section -->
+            <div class="upload-container">
+                <div class="upload-header">
+                    <h2 class="mb-0">Data Upload</h2>
+                </div>
+                <div class="upload-body">
+                    <div class="upload-info">
+                        <h5>Import Data via CSV</h5>
+                        <p>Upload your CSV file to update information in the system. Make sure your file follows the required format.</p>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <a href="#" class="template-download" data-template="centers">
+                                    <i class="fas fa-download"></i> Download Centers Template
+                                </a>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <a href="#" class="template-download" data-template="subjects">
+                                    <i class="fas fa-download"></i> Download Subjects Template
+                                </a>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <a href="#" class="template-download" data-template="registrations">
+                                    <i class="fas fa-download"></i> Download Registrations Template
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="POST" enctype="multipart/form-data" id="csv-upload-form">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Data Type</label>
+                            <select class="form-select" name="data_type" id="data-type-select" required>
+                                <option value="" selected disabled>Select data type to upload</option>
+                                <option value="centers">Centers</option>
+                                <option value="subjects">Subjects</option>
+                                <option value="exam_classes">Exam Classes</option>
+                                <option value="registrations">Center Registrations</option>
+                            </select>
+                        </div>
+                        
+                        <div class="file-drop-area" id="file-drop-area">
+                            <span class="file-msg">Drag & drop your CSV file or click to browse</span>
+                            <input class="file-input" type="file" name="file" id="file-input" accept=".csv" required>
+                            <div class="file-icon">
+                                <i class="fas fa-file-csv fa-3x text-muted"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="selected-file-info d-none mt-2 mb-3" id="selected-file-info">
+                            <span class="badge bg-primary"><i class="fas fa-file"></i> <span id="file-name"></span></span>
+                            <button type="button" class="btn btn-sm btn-outline-danger" id="remove-file">
+                                <i class="fas fa-times"></i> Remove
+                            </button>
+                        </div>
+                        
+                        <div class="upload-progress-container" id="upload-progress-container">
+                            <div class="upload-progress" id="upload-progress"></div>
+                        </div>
+                        
+                        <div class="csv-preview" id="csv-preview">
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead id="csv-preview-header">
+                                </thead>
+                                <tbody id="csv-preview-body">
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <button type="submit" class="btn btn-primary" id="upload-btn">
+                                <i class="fas fa-upload"></i> Upload Data
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Data Management Section -->
+            <div class="entity-management">
+                <ul class="nav nav-tabs" id="data-tabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="centers-tab" data-bs-toggle="tab" data-bs-target="#centers" type="button" role="tab" aria-controls="centers" aria-selected="true">
+                            Centers <span class="badge badge-primary">{{ centers_count }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="subjects-tab" data-bs-toggle="tab" data-bs-target="#subjects" type="button" role="tab" aria-controls="subjects" aria-selected="false">
+                            Subjects
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="exam-classes-tab" data-bs-toggle="tab" data-bs-target="#exam-classes" type="button" role="tab" aria-controls="exam-classes" aria-selected="false">
+                            Exam Classes
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="registrations-tab" data-bs-toggle="tab" data-bs-target="#registrations" type="button" role="tab" aria-controls="registrations" aria-selected="false">
+                            Registrations
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content" id="data-tab-content">
+                    <!-- Centers Tab -->
+                    <div class="tab-pane fade show active" id="centers" role="tabpanel" aria-labelledby="centers-tab">
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-add" id="add-center-btn">
+                                <i class="fas fa-plus"></i> Add Center
+                            </button>
+                        </div>
+                        
+                        <div class="entity-table-container">
+                            <table class="entity-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Center Number</th>
+                                        <th>Total Registrations</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="centers-table-body">
+                                    <!-- This will be populated via AJAX -->
+                                </tbody>
+                            </table>
+                            <div class="text-center py-3" id="centers-loading">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Subjects Tab -->
+                    <div class="tab-pane fade" id="subjects" role="tabpanel" aria-labelledby="subjects-tab">
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-add" id="add-subject-btn">
+                                <i class="fas fa-plus"></i> Add Subject
+                            </button>
+                        </div>
+                        
+                        <div class="entity-table-container">
+                            <table class="entity-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Code</th>
+                                        <th>Total Registrations</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="subjects-table-body">
+                                    <!-- This will be populated via AJAX -->
+                                </tbody>
+                            </table>
+                            <div class="text-center py-3" id="subjects-loading">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Exam Classes Tab -->
+                    <div class="tab-pane fade" id="exam-classes" role="tabpanel" aria-labelledby="exam-classes-tab">
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-add" id="add-exam-class-btn">
+                                <i class="fas fa-plus"></i> Add Exam Class
+                            </button>
+                        </div>
+                        
+                        <div class="entity-table-container">
+                            <table class="entity-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Exam Code</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="exam-classes-table-body">
+                                    <!-- This will be populated via AJAX -->
+                                </tbody>
+                            </table>
+                            <div class="text-center py-3" id="exam-classes-loading">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Registrations Tab -->
+                    <div class="tab-pane fade" id="registrations" role="tabpanel" aria-labelledby="registrations-tab">
+                        <div class="mb-3">
+                            <button type="button" class="btn btn-add" id="add-registration-btn">
+                                <i class="fas fa-plus"></i> Add Registration
+                            </button>
+                        </div>
+                        
+                        <div class="entity-table-container">
+                            <table class="entity-table">
+                                <thead>
+                                    <tr>
+                                        <th>Center</th>
+                                        <th>Exam Class</th>
+                                        <th>Subject</th>
+                                        <th>Candidates</th>
+                                        <th>Exam Year</th>
+                                        <th>Registration Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="registrations-table-body">
+                                    <!-- This will be populated via AJAX -->
+                                </tbody>
+                            </table>
+                            <div class="text-center py-3" id="registrations-loading">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Templates -->
+<!-- Center Modal -->
+<div class="modal" id="center-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" id="center-modal-title">Add New Center</h5>
+            <button type="button" class="modal-close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="center-form">
+                <input type="hidden" id="center-id" name="id">
+                <div class="form-group">
+                    <label for="center-name">Center Name</label>
+                    <input type="text" class="form-control" id="center-name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="center-number">Center Number</label>
+                    <input type="text" class="form-control" id="center-number" name="Center_number" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="save-center-btn">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Subject Modal -->
+<div class="modal" id="subject-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" id="subject-modal-title">Add New Subject</h5>
+            <button type="button" class="modal-close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="subject-form">
+                <input type="hidden" id="subject-id" name="id">
+                <div class="form-group">
+                    <label for="subject-name">Subject Name</label>
+                    <input type="text" class="form-control" id="subject-name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="subject-code">Subject Code</label>
+                    <input type="number" class="form-control" id="subject-code" name="code" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="save-subject-btn">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Exam Class Modal -->
+<div class="modal" id="exam-class-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" id="exam-class-modal-title">Add New Exam Class</h5>
+            <button type="button" class="modal-close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="exam-class-form">
+                <input type="hidden" id="exam-class-id" name="id">
+                <div class="form-group">
+                    <label for="exam-class-name">Class Name</label>
+                    <input type="text" class="form-control" id="exam-class-name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="exam-class-code">Exam Code</label>
+                    <input type="text" class="form-control" id="exam-class-code" name="exam_code" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="save-exam-class-btn">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Registration Modal -->
+<div class="modal" id="registration-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" id="registration-modal-title">Add New Registration</h5>
+            <button type="button" class="modal-close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="registration-form">
+                <input type="hidden" id="registration-id" name="id">
+                <div class="form-group">
+                    <label for="registration-center">Center</label>
+                    <select class="form-select" id="registration-center" name="center" required>
+                        <option value="" selected disabled>Select Center</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="registration-exam-class">Exam Class</label>
+                    <select class="form-select" id="registration-exam-class" name="exam_class" required>
+                        <option value="" selected disabled>Select Exam Class</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="registration-subject">Subject</label>
+                    <select class="form-select" id="registration-subject" name="subject" required>
+                        <option value="" selected disabled>Select Subject</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="registration-candidates">Registered Candidates</label>
+                    <input type="number" class="form-control" id="registration-candidates" name="registered_candidates" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="registration-year">Exam Year</label>
+                    <input type="number" class="form-control" id="registration-year" name="exam_year" min="2023" max="2030" value="2025" required>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="save-registration-btn">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal" id="confirm-delete-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title">Confirm Delete</h5>
+            <button type="button" class="modal-close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete this item? This action cannot be undone.</p>
+            <input type="hidden" id="delete-item-id">
+            <input type="hidden" id="delete-item-type">
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal" id="success-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title">Success</h5>
+            <button type="button" class="modal-close" data-dismiss="modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="text-center">
+                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                <p id="success-message">Operation completed successfully!</p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-dismiss="modal">OK</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+<!-- JavaScript functionality -->
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // File upload handling
+        const fileInput = document.getElementById('file-input');
+        const fileDropArea = document.getElementById('file-drop-area');
+        const fileMsg = fileDropArea.querySelector('.file-msg');
+        const selectedFileInfo = document.getElementById('selected-file-info');
+        const fileName = document.getElementById('file-name');
+        const removeFileBtn = document.getElementById('remove-file');
+        const csvPreview = document.getElementById('csv-preview');
+        const csvPreviewHeader = document.getElementById('csv-preview-header');
+        const csvPreviewBody = document.getElementById('csv-preview-body');
+        const dataTypeSelect = document.getElementById('data-type-select');
+        const uploadForm = document.getElementById('csv-upload-form');
+        const uploadBtn = document.getElementById('upload-btn');
+        const uploadProgressContainer = document.getElementById('upload-progress-container');
+        const uploadProgress = document.getElementById('upload-progress');
+        
+        // Download template links
+        const templateLinks = document.querySelectorAll('.template-download');
+        
+        // Tab navigation
+        const dataTabs = document.querySelectorAll('[data-bs-toggle="tab"]');
+        
+        // Add buttons
+        const addCenterBtn = document.getElementById('add-center-btn');
+        const addSubjectBtn = document.getElementById('add-subject-btn');
+        const addExamClassBtn = document.getElementById('add-exam-class-btn');
+        const addRegistrationBtn = document.getElementById('add-registration-btn');
+        
+        // Save buttons
+        const saveCenterBtn = document.getElementById('save-center-btn');
+        const saveSubjectBtn = document.getElementById('save-subject-btn');
+        const saveExamClassBtn = document.getElementById('save-exam-class-btn');
+        const saveRegistrationBtn = document.getElementById('save-registration-btn');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+        
+        // Modals
+        const centerModal = document.getElementById('center-modal');
+        const subjectModal = document.getElementById('subject-modal');
+        const examClassModal = document.getElementById('exam-class-modal');
+        const registrationModal = document.getElementById('registration-modal');
+        const confirmDeleteModal = document.getElementById('confirm-delete-modal');
+        const successModal = document.getElementById('success-modal');
+        
+        // Modal close buttons
+        const modalCloseButtons = document.querySelectorAll('.modal-close, [data-dismiss="modal"]');
+        
+        // Data tables
+        const centersTableBody = document.getElementById('centers-table-body');
+        const subjectsTableBody = document.getElementById('subjects-table-body');
+        const examClassesTableBody = document.getElementById('exam-classes-table-body');
+        const registrationsTableBody = document.getElementById('registrations-table-body');
+        
+        // Loading indicators
+        const centersLoading = document.getElementById('centers-loading');
+        const subjectsLoading = document.getElementById('subjects-loading');
+        const examClassesLoading = document.getElementById('exam-classes-loading');
+        const registrationsLoading = document.getElementById('registrations-loading');
+        
+        // Helper function to show modal
+        function showModal(modal) {
+            modal.classList.add('show');
+        }
+        
+        // Helper function to hide modal
+        function hideModal(modal) {
+            modal.classList.remove('show');
+        }
+        
+        // Close modal event handlers
+        modalCloseButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const modal = this.closest('.modal');
+                hideModal(modal);
+            });
+        });
+        
+        // File drop area event handlers
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileDropArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileDropArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileDropArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            fileDropArea.classList.add('is-active');
+        }
+        
+        function unhighlight() {
+            fileDropArea.classList.remove('is-active');
+        }
+        
+        fileDropArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length) {
+                fileInput.files = files;
+                handleFiles(files);
+            }
+        }
+        
+        fileInput.addEventListener('change', function() {
+            if (this.files.length) {
+                handleFiles(this.files);
+            }
+        });
+        
+        function handleFiles(files) {
+            if (files[0].type !== 'text/csv') {
+                alert('Please upload a CSV file');
+                resetFileInput();
+                return;
+            }
+            
+            const file = files[0];
+            fileName.textContent = file.name;
+            selectedFileInfo.classList.remove('d-none');
+            fileMsg.textContent = 'File selected';
+            
+            // Read and preview CSV
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const contents = e.target.result;
+                previewCSV(contents);
+            };
+            reader.readAsText(file);
+        }
+        
+        function previewCSV(contents) {
+            const lines = contents.split('\n');
+            if (lines.length <= 1) {
+                csvPreview.classList.remove('show');
+                return;
+            }
+            
+            const headers = lines[0].split(',');
+            const data = [];
+            
+            // Process up to 5 rows for preview
+            for (let i = 1; i < Math.min(lines.length, 6); i++) {
+                if (lines[i].trim() === '') continue;
+                const values = lines[i].split(',');
+                const row = {};
+                
+                headers.forEach((header, index) => {
+                    row[header.trim()] = index < values.length ? values[index].trim() : '';
+                });
+                
+                data.push(row);
+            }
+            
+            // Create header row
+            let headerHTML = '<tr>';
+            headers.forEach(header => {
+                headerHTML += `<th>${header.trim()}</th>`;
+            });
+            headerHTML += '</tr>';
+            csvPreviewHeader.innerHTML = headerHTML;
+            
+            // Create data rows
+            let bodyHTML = '';
+            data.forEach(row => {
+                bodyHTML += '<tr>';
+                headers.forEach(header => {
+                    bodyHTML += `<td>${row[header.trim()] || ''}</td>`;
+                });
+                bodyHTML += '</tr>';
+            });
+            csvPreviewBody.innerHTML = bodyHTML;
+            
+            // Show preview
+            csvPreview.classList.add('show');
+        }
+        
+        removeFileBtn.addEventListener('click', resetFileInput);
+        
+        function resetFileInput() {
+            fileInput.value = '';
+            selectedFileInfo.classList.add('d-none');
+            fileMsg.textContent = 'Drag & drop your CSV file or click to browse';
+            csvPreview.classList.remove('show');
+        }
+        
+        // Form submission
+        uploadForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!fileInput.files.length) {
+                alert('Please select a file to upload');
+                return;
+            }
+            
+            const dataType = dataTypeSelect.value;
+            if (!dataType) {
+                alert('Please select a data type');
+                return;
+            }
+            
+            // Prepare form data
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('data_type', dataType);
+            
+            // Show progress
+            uploadBtn.disabled = true;
+            uploadProgressContainer.style.display = 'block';
+            
+            // Simulate progress (would be actual AJAX in production)
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                uploadProgress.style.width = `${progress}%`;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    // Simulate server response
+                    setTimeout(() => {
+                        uploadBtn.disabled = false;
+                        uploadProgressContainer.style.display = 'none';
+                        uploadProgress.style.width = '0%';
+                        
+                        // Show success message
+                        document.getElementById('success-message').textContent = 
+                            `${dataType.charAt(0).toUpperCase() + dataType.slice(1)} data uploaded successfully!`;
+                        showModal(successModal);
+                        
+                        // Reset form
+                        resetFileInput();
+                        
+                        // Refresh data in the respective tab
+                        if (dataType === 'centers') loadCenters();
+                        else if (dataType === 'subjects') loadSubjects();
+                        else if (dataType === 'exam_classes') loadExamClasses();
+                        else if (dataType === 'registrations') loadRegistrations();
+                    }, 500);
+                }
+            }, 100);
+            
+            // TODO: Replace with actual AJAX call:
+            /*
+            fetch('/core/upload_' + dataType + '/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name="csrfmiddlewaretoken"]').value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                uploadBtn.disabled = false;
+                uploadProgressContainer.style.display = 'none';
+                
+                if (data.success) {
+                    document.getElementById('success-message').textContent = data.message;
+                    showModal(successModal);
+                    resetFileInput();
+                    
+                    // Refresh data in the respective tab
+                    if (dataType === 'centers') loadCenters();
+                    else if (dataType === 'subjects') loadSubjects();
+                    else if (dataType === 'exam_classes') loadExamClasses();
+                    else if (dataType === 'registrations') loadRegistrations();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                uploadBtn.disabled = false;
+                uploadProgressContainer.style.display = 'none';
+                alert('Error: ' + error);
+            });
+            */
+        });
+        
+        // Template downloads (simulate - would be actual file downloads in production)
+        templateLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const template = this.dataset.template;
+                alert(`Template for ${template} would be downloaded here`);
+                
+                // TODO: Implement actual download
+                // window.location.href = `/core/download_template/${template}/`;
+            });
+        });
+        
+        // Tab handling
+        dataTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const target = this.getAttribute('data-bs-target').substring(1);
+                
+                // Deactivate all tabs
+                dataTabs.forEach(t => {
+                    t.classList.remove('active');
+                    document.getElementById(t.getAttribute('data-bs-target').substring(1)).classList.remove('show', 'active');
+                });
+                
+                // Activate selected tab
+                this.classList.add('active');
+                document.getElementById(target).classList.add('show', 'active');
+                
+                // Load data for the selected tab
+                if (target === 'centers') loadCenters();
+                else if (target === 'subjects') loadSubjects();
+                else if (target === 'exam_classes') loadExamClasses();
+                else if (target === 'registrations') loadRegistrations();
+            });
+        });
+        
+        // Load initial data
+        loadCenters();
+        
+        // Show add/edit modals
+        addCenterBtn.addEventListener('click', function() {
+            document.getElementById('center-form').reset();
+            document.getElementById('center-id').value = '';
+            document.getElementById('center-modal-title').textContent = 'Add New Center';
+            showModal(centerModal);
+        });
+        
+        addSubjectBtn.addEventListener('click', function() {
+            document.getElementById('subject-form').reset();
+            document.getElementById('subject-id').value = '';
+            document.getElementById('subject-modal-title').textContent = 'Add New Subject';
+            showModal(subjectModal);
+        });
+        
+        addExamClassBtn.addEventListener('click', function() {
+            document.getElementById('exam-class-form').reset();
+            document.getElementById('exam-class-id').value = '';
+            document.getElementById('exam-class-modal-title').textContent = 'Add New Exam Class';
+            showModal(examClassModal);
+        });
+        
+        addRegistrationBtn.addEventListener('click', function() {
+            document.getElementById('registration-form').reset();
+            document.getElementById('registration-id').value = '';
+            document.getElementById('registration-modal-title').textContent = 'Add New Registration';
+            document.getElementById('registration-year').value = '2025';
+            
+            // Load dropdown options
+            loadCentersDropdown();
+            loadExamClassesDropdown();
+            loadSubjectsDropdown();
+            
+            showModal(registrationModal);
+        });
+        
+        // Save handlers
+        saveCenterBtn.addEventListener('click', saveCenter);
+        saveSubjectBtn.addEventListener('click', saveSubject);
+        saveExamClassBtn.addEventListener('click', saveExamClass);
+        saveRegistrationBtn.addEventListener('click', saveRegistration);
+        confirmDeleteBtn.addEventListener('click', confirmDelete);
+        
+        // Data loading functions
+        function loadCenters() {
+            centersTableBody.innerHTML = '';
+            centersLoading.style.display = 'block';
+            
+            // Simulate data loading (would be AJAX in production)
+            setTimeout(() => {
+                // Sample data
+                const centers = [
+                    { id: 1, name: 'Center A', Center_number: 'C001', total_registrations: 120 },
+                    { id: 2, name: 'Center B', Center_number: 'C002', total_registrations: 85 },
+                    { id: 3, name: 'Center C', Center_number: 'C003', total_registrations: 150 }
+                ];
+                
+                renderCenters(centers);
+                centersLoading.style.display = 'none';
+            }, 700);
+            
+            // TODO: Replace with actual AJAX call:
+            /*
+            fetch('/api/centers/')
+                .then(response => response.json())
+                .then(data => {
+                    renderCenters(data);
+                    centersLoading.style.display = 'none';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    centersLoading.style.display = 'none';
+                });
+            */
+        }
+        
+        function loadSubjects() {
+            subjectsTableBody.innerHTML = '';
+            subjectsLoading.style.display = 'block';
+            
+            // Simulate data loading
+            setTimeout(() => {
+                // Sample data
+                const subjects = [
+                    { id: 1, name: 'Mathematics', code: 101, total_registrations: 250 },
+                    { id: 2, name: 'Physics', code: 102, total_registrations: 180 },
+                    { id: 3, name: 'Biology', code: 103, total_registrations: 210 }
+                ];
+                
+                renderSubjects(subjects);
+                subjectsLoading.style.display = 'none';
+            }, 700);
+            
+            // TODO: Replace with actual AJAX
+        }
+        
+        function loadExamClasses() {
+            examClassesTableBody.innerHTML = '';
+            examClassesLoading.style.display = 'block';
+            
+            // Simulate data loading
+            setTimeout(() => {
+                // Sample data
+                const examClasses = [
+                    { id: 1, name: 'Form 4', exam_code: 'CSEE' },
+                    { id: 2, name: 'Form 6', exam_code: 'ACSEE' }
+                ];
+                
+                renderExamClasses(examClasses);
+                examClassesLoading.style.display = 'none';
+            }, 700);
+            
+            // TODO: Replace with actual AJAX
+        }
+        
+        function loadRegistrations() {
+            registrationsTableBody.innerHTML = '';
+            registrationsLoading.style.display = 'block';
+            
+            // Simulate data loading
+            setTimeout(() => {
+                // Sample data
+                const registrations = [
+                    { 
+                        id: 1, 
+                        center: { id: 1, name: 'Center A' },
+                        exam_class: { id: 1, name: 'Form 4' },
+                        subject: { id: 1, name: 'Mathematics' },
+                        registered_candidates: 45,
+                        exam_year: 2025,
+                        registration_date: '2025-04-15 10:30:00'
+                    },
+                    { 
+                        id: 2, 
+                        center: { id: 2, name: 'Center B' },
+                        exam_class: { id: 2, name: 'Form 6' },
+                        subject: { id: 2, name: 'Physics' },
+                        registered_candidates: 32,
+                        exam_year: 2025,
+                        registration_date: '2025-04-16 09:45:00'
+                    }
+                ];
+                
+                renderRegistrations(registrations);
+                registrationsLoading.style.display = 'none';
+            }, 700);
+            
+            // TODO: Replace with actual AJAX
+        }
+        
+        // Dropdown loading functions
+        function loadCentersDropdown() {
+            const select = document.getElementById('registration-center');
+            select.innerHTML = '<option value="" selected disabled>Select Center</option>';
+            
+            // Simulate data loading
+            setTimeout(() => {
+                // Sample data
+                const centers = [
+                    { id: 1, name: 'Center A' },
+                    { id: 2, name: 'Center B' },
+                    { id: 3, name: 'Center C' }
+                ];
+                
+                centers.forEach(center => {
+                    const option = document.createElement('option');
+                    option.value = center.id;
+                    option.textContent = center.name;
+                    select.appendChild(option);
+                });
+            }, 300);
+            
+            // TODO: Replace with actual AJAX
+        }
+        
+        function loadExamClassesDropdown() {
+            const select = document.getElementById('registration-exam-class');
+            select.innerHTML = '<option value="" selected disabled>Select Exam Class</option>';
+            
+            // Simulate data loading
+            setTimeout(() => {
+                // Sample data
+                const examClasses = [
+                    { id: 1, name: 'Form 4' },
+                    { id: 2, name: 'Form 6' }
+                ];
+                
+                examClasses.forEach(examClass => {
+                    const option = document.createElement('option');
+                    option.value = examClass.id;
+                    option.textContent = examClass.name;
+                    select.appendChild(option);
+                });
+            }, 300);
+            
+            // TODO: Replace with actual AJAX
+        }
+        
+        function loadSubjectsDropdown() {
+            const select = document.getElementById('registration-subject');
+            select.innerHTML = '<option value="" selected disabled>Select Subject</option>';
+            
+            // Simulate data loading
+            setTimeout(() => {
+                // Sample data
+                const subjects = [
+                    { id: 1, name: 'Mathematics' },
+                    { id: 2, name: 'Physics' },
+                    { id: 3, name: 'Biology' }
+                ];
+                
+                subjects.forEach(subject => {
+                    const option = document.createElement('option');
+                    option.value = subject.id;
+                    option.textContent = subject.name;
+                    select.appendChild(option);
+                });
+            }, 300);
+            
+            // TODO: Replace with actual AJAX
+        }
+        
+        // Render functions
+        function renderCenters(centers) {
+            centersTableBody.innerHTML = '';
+            
+            if (centers.length === 0) {
+                centersTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center py-3">No centers found</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            centers.forEach(center => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${center.name}</td>
+                    <td>${center.Center_number}</td>
+                    <td>${center.total_registrations} candidates</td>
+                    <td>
+                        <button class="btn-action btn-edit" data-id="${center.id}" onclick="editCenter(${center.id})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn-action btn-delete" data-id="${center.id}" onclick="deleteCenter(${center.id})">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </td>
+                `;
+                centersTableBody.appendChild(row);
+            });
+        }
+        
+        function renderSubjects(subjects) {
+            subjectsTableBody.innerHTML = '';
+            
+            if (subjects.length === 0) {
+                subjectsTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center py-3">No subjects found</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            subjects.forEach(subject => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${subject.name}</td>
+                    <td>${subject.code}</td>
+                    <td>${subject.total_registrations} candidates</td>
+                    <td>
+                        <button class="btn-action btn-edit" data-id="${subject.id}" onclick="editSubject(${subject.id})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn-action btn-delete" data-id="${subject.id}" onclick="deleteSubject(${subject.id})">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </td>
+                `;
+                subjectsTableBody.appendChild(row);
+            });
+        }
+        
+        function renderExamClasses(examClasses) {
+            examClassesTableBody.innerHTML = '';
+            
+            if (examClasses.length === 0) {
+                examClassesTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="text-center py-3">No exam classes found</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            examClasses.forEach(examClass => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${examClass.name}</td>
+                    <td>${examClass.exam_code}</td>
+                    <td>
+                        <button class="btn-action btn-edit" data-id="${examClass.id}" onclick="editExamClass(${examClass.id})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn-action btn-delete" data-id="${examClass.id}" onclick="deleteExamClass(${examClass.id})">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </td>
+                `;
+                examClassesTableBody.appendChild(row);
+            });
+        }
+        
+        function renderRegistrations(registrations) {
+            registrationsTableBody.innerHTML = '';
+            
+            if (registrations.length === 0) {
+                registrationsTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-3">No registrations found</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            registrations.forEach(registration => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${registration.center.name}</td>
+                    <td>${registration.exam_class.name}</td>
+                    <td>${registration.subject.name}</td>
+                    <td>${registration.registered_candidates}</td>
+                    <td>${registration.exam_year}</td>
+                    <td>${registration.registration_date}</td>
+                    <td>
+                        <button class="btn-action btn-edit" data-id="${registration.id}" onclick="editRegistration(${registration.id})">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn-action btn-delete" data-id="${registration.id}" onclick="deleteRegistration(${registration.id})">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </td>
+                `;
+                registrationsTableBody.appendChild(row);
+            });
+        }
+        
+        // CRUD functions
+        function saveCenter() {
+            const id = document.getElementById('center-id').value;
+            const name = document.getElementById('center-name').value;
+            const centerNumber = document.getElementById('center-number').value;
+            
+            if (!name || !centerNumber) {
+                alert('Please fill all required fields');
+                return;
+            }
+            
+            // TODO: Implement actual AJAX save
+            setTimeout(() => {
+                hideModal(centerModal);
+                
+                document.getElementById('success-message').textContent = 
+                    id ? 'Center updated successfully!' : 'Center added successfully!';
+                showModal(successModal);
+                
+                loadCenters();
+            }, 500);
+        }
+        
+        function saveSubject() {
+            const id = document.getElementById('subject-id').value;
+            const name = document.getElementById('subject-name').value;
+            const code = document.getElementById('subject-code').value;
+            
+            if (!name || !code) {
+                alert('Please fill all required fields');
+                return;
+            }
+            
+            // TODO: Implement actual AJAX save
+            setTimeout(() => {
+                hideModal(subjectModal);
+                
+                document.getElementById('success-message').textContent = 
+                    id ? 'Subject updated successfully!' : 'Subject added successfully!';
+                showModal(successModal);
+                
+                loadSubjects();
+            }, 500);
+        }
+        
+        function saveExamClass() {
+            const id = document.getElementById('exam-class-id').value;
+            const name = document.getElementById('exam-class-name').value;
+            const examCode = document.getElementById('exam-class-code').value;
+            
+            if (!name || !examCode) {
+                alert('Please fill all required fields');
+                return;
+            }
+            
+            // TODO: Implement actual AJAX save
+            setTimeout(() => {
+                hideModal(examClassModal);
+                
+                document.getElementById('success-message').textContent = 
+                    id ? 'Exam class updated successfully!' : 'Exam class added successfully!';
+                showModal(successModal);
+                
+                loadExamClasses();
+            }, 500);
+        }
+        
+        function saveRegistration() {
+            const id = document.getElementById('registration-id').value;
+            const center = document.getElementById('registration-center').value;
+            const examClass = document.getElementById('registration-exam-class').value;
+            const subject = document.getElementById('registration-subject').value;
+            const candidates = document.getElementById('registration-candidates').value;
+            const year = document.getElementById('registration-year').value;
+            
+            if (!center || !examClass || !subject || !candidates || !year) {
+                alert('Please fill all required fields');
+                return;
+            }
+            
+            // TODO: Implement actual AJAX save
+            setTimeout(() => {
+                hideModal(registrationModal);
+                
+                document.getElementById('success-message').textContent = 
+                    id ? 'Registration updated successfully!' : 'Registration added successfully!';
+                showModal(successModal);
+                
+                loadRegistrations();
+            }, 500);
+        }
+        
+        function confirmDelete() {
+            const id = document.getElementById('delete-item-id').value;
+            const type = document.getElementById('delete-item-type').value;
+            
+            // TODO: Implement actual AJAX delete
+            setTimeout(() => {
+                hideModal(confirmDeleteModal);
+                
+                document.getElementById('success-message').textContent = 'Item deleted successfully!';
+                showModal(successModal);
+                
+                // Reload the appropriate list
+                if (type === 'center') loadCenters();
+                else if (type === 'subject') loadSubjects();
+                else if (type === 'exam_class') loadExamClasses();
+                else if (type === 'registration') loadRegistrations();
+            }, 500);
+        }
+        
+        // Add global functions for edit/delete actions
+        window.editCenter = function(id) {
+            // TODO: Implement fetch center data by ID
+            // For now simulate with sample data
+            const center = { id: id, name: 'Center ' + id, Center_number: 'C00' + id };
+            
+            document.getElementById('center-id').value = center.id;
+            document.getElementById('center-name').value = center.name;
+            document.getElementById('center-number').value = center.Center_number;
+            document.getElementById('center-modal-title').textContent = 'Edit Center';
+            
+            showModal(centerModal);
+        };
+        
+        window.deleteCenter = function(id) {
+            document.getElementById('delete-item-id').value = id;
+            document.getElementById('delete-item-type').value = 'center';
+            showModal(confirmDeleteModal);
+        };
+        
+        // Add the missing edit and delete functions for subjects, exam classes, and registrations
+
+window.editSubject = function(id) {
+    // TODO: Implement fetch subject data by ID
+    // For now simulate with sample data
+    const subject = { id: id, name: 'Subject ' + id, code: '10' + id };
+    
+    document.getElementById('subject-id').value = subject.id;
+    document.getElementById('subject-name').value = subject.name;
+    document.getElementById('subject-code').value = subject.code;
+    document.getElementById('subject-modal-title').textContent = 'Edit Subject';
+    
+    showModal(subjectModal);
+};
+
+window.deleteSubject = function(id) {
+    document.getElementById('delete-item-id').value = id;
+    document.getElementById('delete-item-type').value = 'subject';
+    showModal(confirmDeleteModal);
+};
+
+window.editExamClass = function(id) {
+    // TODO: Implement fetch exam class data by ID
+    // For now simulate with sample data
+    const examClass = { 
+        id: id, 
+        name: id == 1 ? 'Form 4' : 'Form 6', 
+        exam_code: id == 1 ? 'CSEE' : 'ACSEE' 
+    };
+    
+    document.getElementById('exam-class-id').value = examClass.id;
+    document.getElementById('exam-class-name').value = examClass.name;
+    document.getElementById('exam-class-code').value = examClass.exam_code;
+    document.getElementById('exam-class-modal-title').textContent = 'Edit Exam Class';
+    
+    showModal(examClassModal);
+};
+
+window.deleteExamClass = function(id) {
+    document.getElementById('delete-item-id').value = id;
+    document.getElementById('delete-item-type').value = 'exam_class';
+    showModal(confirmDeleteModal);
+};
+
+window.editRegistration = function(id) {
+    // TODO: Implement fetch registration data by ID
+    // For now simulate with sample data
+    const registration = { 
+        id: id, 
+        center_id: id, 
+        exam_class_id: id % 2 === 0 ? 2 : 1,
+        subject_id: id, 
+        registered_candidates: 30 + id,
+        exam_year: 2025
+    };
+    
+    // Load dropdowns first
+    loadCentersDropdown();
+    loadExamClassesDropdown();
+    loadSubjectsDropdown();
+    
+    // Set form values after a short delay to ensure dropdowns are populated
+    setTimeout(() => {
+        document.getElementById('registration-id').value = registration.id;
+        document.getElementById('registration-center').value = registration.center_id;
+        document.getElementById('registration-exam-class').value = registration.exam_class_id;
+        document.getElementById('registration-subject').value = registration.subject_id;
+        document.getElementById('registration-candidates').value = registration.registered_candidates;
+        document.getElementById('registration-year').value = registration.exam_year;
+        document.getElementById('registration-modal-title').textContent = 'Edit Registration';
+    }, 400);
+    
+    showModal(registrationModal);
+};
+
+window.deleteRegistration = function(id) {
+    document.getElementById('delete-item-id').value = id;
+    document.getElementById('delete-item-type').value = 'registration';
+    showModal(confirmDeleteModal);
+};
+
+// Add search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Search inputs
+    const centerSearch = document.getElementById('center-search');
+    const subjectSearch = document.getElementById('subject-search');
+    const examClassSearch = document.getElementById('exam-class-search');
+    const registrationSearch = document.getElementById('registration-search');
+    
+    // Add event listeners for search inputs
+    if (centerSearch) {
+        centerSearch.addEventListener('input', function() {
+            filterTable('centers-table', this.value);
+        });
+    }
+    
+    if (subjectSearch) {
+        subjectSearch.addEventListener('input', function() {
+            filterTable('subjects-table', this.value);
+        });
+    }
+    
+    if (examClassSearch) {
+        examClassSearch.addEventListener('input', function() {
+            filterTable('exam-classes-table', this.value);
+        });
+    }
+    
+    if (registrationSearch) {
+        registrationSearch.addEventListener('input', function() {
+            filterTable('registrations-table', this.value);
+        });
+    }
+    
+    // Filter table rows based on search query
+    function filterTable(tableId, query) {
+        const table = document.getElementById(tableId);
+        if (!table) return;
+        
+        const tbody = table.querySelector('tbody');
+        const rows = tbody.querySelectorAll('tr');
+        const lowerQuery = query.toLowerCase();
+        
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            if (text.includes(lowerQuery)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+    
+    // Add export functionality
+    const exportButtons = document.querySelectorAll('.export-btn');
+    exportButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const dataType = this.dataset.type;
+            const format = this.dataset.format;
+            
+            // TODO: Implement actual export functionality
+            alert(`Exporting ${dataType} data as ${format}`);
+            
+            // In production, this would be a fetch request to the server
+            // window.location.href = `/api/export/${dataType}?format=${format}`;
+        });
+    });
+    
+    // Add refresh functionality
+    const refreshButtons = document.querySelectorAll('.refresh-btn');
+    refreshButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const dataType = this.dataset.type;
+            
+            if (dataType === 'centers') loadCenters();
+            else if (dataType === 'subjects') loadSubjects();
+            else if (dataType === 'exam_classes') loadExamClasses();
+            else if (dataType === 'registrations') loadRegistrations();
+        });
+    });
+    
+    // Add pagination functionality
+    const paginationItems = document.querySelectorAll('.pagination-item');
+    paginationItems.forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Get all pagination items in the same container
+            const container = this.closest('.pagination');
+            const items = container.querySelectorAll('.pagination-item');
+            
+            // Remove active class from all items
+            items.forEach(i => i.classList.remove('active'));
+            
+            // Add active class to clicked item
+            this.classList.add('active');
+            
+            // TODO: Implement actual pagination
+            // const page = this.dataset.page;
+            // loadData(dataType, page);
+        });
+    });
+    
+    // Add form validation
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Check if all required fields are filled
+            const requiredFields = form.querySelectorAll('[required]');
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value) {
+                    isValid = false;
+                    field.classList.add('error');
+                } else {
+                    field.classList.remove('error');
+                }
+            });
+            
+            if (!isValid) {
+                alert('Please fill all required fields');
+                return;
+            }
+            
+            // If form is valid, proceed with form submission
+            // In this case, we'll call the respective save function
+            if (form.id === 'center-form') saveCenter();
+            else if (form.id === 'subject-form') saveSubject();
+            else if (form.id === 'exam-class-form') saveExamClass();
+            else if (form.id === 'registration-form') saveRegistration();
+            else if (form.id === 'csv-upload-form') {
+                // This form already has its own submit handler
+                // So we don't need to do anything here
+            }
+        });
+    });
+});
+
+</script>
+{% endblock extra_js %}
+
+        

@@ -4,13 +4,14 @@ from django.urls import reverse
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 import csv
 from django.views.decorators.http import require_http_methods
-from .models import InspectionCenter, InspectionRoom, Session, InspectionSession
+from .models import InspectionCenter, InspectionRoom, Session, InspectionSession, InspectionRoomSummaries, InspectionCenterSummaries
 from core.models import Subject, ExamClass, CenterRegistration, Center
 from django.db.models import F, CharField, Value, Count, Sum, Q
 from django.db.models.functions import Concat
 
 from .forms import InspectionSessionFormSet
 from django.db import IntegrityError
+from django.views.generic import TemplateView
 
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
@@ -33,9 +34,12 @@ def upload_inspection_data(request):
             for row in reader:
                 center_name = row.get('center_name')
                 center_location = row.get('center_location')
+                exam_class = row.get('exam_class')
+                exam_year = row.get('exam_year')
+                subject = row.get('subject')
                 room_name = row.get('room_name')
 
-                if not all([center_name, center_location, room_name]):
+                if not all([center_name, center_location,exam_class,  room_name]):
                     errors.append(f"Missing required fields in row: {row}")
                     continue
 
@@ -212,10 +216,6 @@ def validate_inspection_center(request):
         'current_year': 2025  # You might want to make this dynamic
     }
     return render(request, 'validate_inspection_center.html', context)
-
-
-
-from django.http import JsonResponse
 
 
 def get_subjects_by_exam_class(request):
@@ -538,6 +538,143 @@ def check_subject_sessions(request):
         'has_sessions': has_sessions,
         'sessions': list(sessions.values('id', 'name', 'code')) if has_sessions else []
     })
+
+
+class DashboardView(TemplateView):
+    template_name = 'dashboard.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # Get filter parameters
+        inspection_center_id = self.request.GET.get('inspection_center')
+        inspection_room_id = self.request.GET.get('inspection_room')
+        exam_year = self.request.GET.get('year')
+        exam_class_id = self.request.GET.get('exam_class')
+        subject_id = self.request.GET.get('subject')
+
+        # Base queryset for summaries
+        center_summaries = InspectionCenterSummaries.objects.all()
+        
+        # Apply filters if provided
+        if exam_year:
+            center_summaries = center_summaries.filter(
+                inspection_center__exam_year=exam_year
+            )
+
+        # Calculate overall statistics
+        overall_stats = center_summaries.aggregate(
+            total_centers=Count('inspection_center', distinct=True),
+            total_rooms=Sum('total_inspection_rooms'),
+            total_envelopes=Sum('total_envelopes_received'),
+            total_scripts=Sum('total_scripts_counted'),
+            total_presentees=Sum('total_presentees'),
+            total_absentees=Sum('total_absentees'),
+            total_missing_docs=Sum('total_document_issues')
+        )
+
+        context['overall_stats'] = overall_stats
+        
+        # If specific inspection center is selected
+        if inspection_center_id:
+            inspection_center = InspectionCenter.objects.get(id=inspection_center_id)
+            context['selected_center'] = inspection_center
+            
+            # Get center registrations and inspection sessions
+            registrations = CenterRegistration.objects.filter(
+                exam_class=inspection_center.exam_class,
+                subject=inspection_center.subject,
+                exam_year=inspection_center.exam_year
+            )
+            
+            # Base inspection sessions queryset
+            inspection_sessions = InspectionSession.objects.filter(
+                inspection_room__center=inspection_center
+            )
+            
+            # Apply room filter if provided
+            if inspection_room_id:
+                inspection_sessions = inspection_sessions.filter(
+                    inspection_room_id=inspection_room_id
+                )
+                context['selected_room'] = InspectionRoom.objects.get(id=inspection_room_id)
+            
+            # Combine registration and inspection data
+            inspection_data = []
+            for reg in registrations:
+                sessions = inspection_sessions.filter(
+                    exam_center=reg.center,
+                    subject=reg.subject
+                )
+                if sessions.exists():  # Only add if there are sessions for this registration
+                    inspection_data.append({
+                        'registration': reg,
+                        'inspection_sessions': sessions
+                    })
+            
+            context['inspection_data'] = inspection_data
+            
+            # Get rooms for the selected center
+            rooms = InspectionRoom.objects.filter(center=inspection_center)
+            context['inspection_rooms'] = rooms
+            
+            # Add room statistics if a room is selected
+            if inspection_room_id:
+                room_summary = InspectionRoomSummaries.objects.filter(
+                    inspection_room_id=inspection_room_id
+                ).first()
+                if room_summary:
+                    context['room_stats'] = {
+                        'exam_centers_inspected': room_summary.exam_centers_inspected,
+                        'total_envelopes': room_summary.total_envelopes_received,
+                        'total_scripts': room_summary.total_scripts_counted,
+                        'missing_docs': room_summary.total_missing_documents
+                    }
+
+        # Add filter options to context
+        context['inspection_centers'] = InspectionCenter.objects.all()
+        context['exam_years'] = InspectionCenter.objects.values_list(
+            'exam_year', flat=True).distinct()
+        context['exam_classes'] = ExamClass.objects.all()
+        
+        # Preserve selected values in context
+        context['selected_filters'] = {
+            'year': exam_year,
+            'inspection_center': inspection_center_id,
+            'inspection_room': inspection_room_id,
+            'exam_class': exam_class_id,
+            'subject': subject_id
+        }
+        
+        return context
+
+
+def get_dashboard_subjects_by_exam_class(request):
+    """Ajax view to get subjects for dashboard filtering"""
+    exam_class_id = request.GET.get('exam_class')
+    inspection_center_id = request.GET.get('inspection_center')
+    
+    subjects = []
+    if exam_class_id and inspection_center_id:
+        subjects = InspectionCenter.objects.filter(
+            exam_class_id=exam_class_id,
+            id=inspection_center_id
+        ).values_list('subject__id', 'subject__name')
+    
+    return JsonResponse(list(subjects), safe=False)
+
+
+def get_inspection_rooms(request):
+    """Ajax view to get inspection rooms for selected center"""
+    center_id = request.GET.get('center')
+    rooms = []
+    
+    if center_id:
+        rooms = InspectionRoom.objects.filter(
+            center_id=center_id
+        ).values('id', 'name')
+        
+    return JsonResponse(list(rooms), safe=False)
 
 
 

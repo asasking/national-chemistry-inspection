@@ -135,6 +135,8 @@
             min-width: 150px;
             padding: 8px 12px; /* More padding for writing space */
         }
+
+       
     </style>
 </head>
 <body>
@@ -153,8 +155,11 @@
         <!-- Standalone Subject Template - Single Sheet -->
         <div class="print-sheet">
             <div class="print-header">
-                <center><img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="100px" width="100px"></center>
-                <h3 class="text-center">NECTA INSPECTION SHEET</h3>
+                <center></center>
+               
+                <h3 class="text-center">
+                <img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="100px" width="100px">
+                    NECTA INSPECTION SHEET</h3>
                 <div class="row mb-3">
                     <div class="col-md-6 mx-auto">
                         <table class="table table-sm">
@@ -216,9 +221,11 @@
         <!-- Session-based Subject Templates - Multiple Sheets -->
         {% for subject_session in subject_sessions %}
         <div class="session-sheet">
-            <center><img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="100px" width="100px"></center>
+           
             <div class="print-header">
-                <h3 class="text-center">NECTA INSPECTION SHEET</h3>
+                <h3 class="text-center">
+                    <img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="100px" width="100px">
+                    NECTA INSPECTION SHEET</h3>
                 <h4 class="text-center">Session: {{ subject_session.name }} ({{ subject_session.code }})</h4>
                 <div class="row mb-3">
                     <div class="col-md-6 mx-auto">
