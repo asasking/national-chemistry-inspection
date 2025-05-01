@@ -1,16 +1,17 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.urls import reverse
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 import csv
 from django.views.decorators.http import require_http_methods
 from .models import InspectionCenter, InspectionRoom, Session, InspectionSession
 from core.models import Subject, ExamClass, CenterRegistration, Center
-from django.db.models import F, CharField, Value
+from django.db.models import F, CharField, Value, Count, Sum, Q
 from django.db.models.functions import Concat
 
 from .forms import InspectionSessionFormSet
 from django.db import IntegrityError
+
 @require_http_methods(['GET', 'POST'])
 def upload_inspection_data(request):
     if request.method == 'POST':
@@ -147,12 +148,6 @@ def upload_subjects_sessions(request):
     return render(request, 'inspection/upload_subjects_sessions.html', context)
 
 
-
-
-
-
-'''almost the inspection views starts here'''
-
 @require_http_methods(['GET', 'POST'])
 def validate_inspection_center(request):
     if request.method == 'POST':
@@ -253,11 +248,6 @@ def get_subjects_by_exam_class(request):
         return JsonResponse({'subjects': subject_list})
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=400)
-
-
-
-
-
 
 
 def handle_inspection_session(request):
@@ -453,6 +443,103 @@ def print_inspection_sheet(request, center_id):
     }
     
     return render(request, 'print_inspection_sheet.html', context)
+
+
+def inspection_dashboard(request):
+    context = {
+        'exam_years': CenterRegistration.objects.values_list('exam_year', flat=True).distinct(),
+        'exam_classes': ExamClass.objects.all(),
+        'total_envelopes': InspectionSession.objects.count(),
+        'total_scripts': InspectionSession.objects.aggregate(total=Sum('scripts_counted'))['total'] or 0,
+        'deviating_sessions': InspectionSession.objects.filter(
+            scripts_counted__gt=F('exam_center__registrations__registered_candidates')
+        ).count()
+    }
+    return render(request, 'inspection_dashboard.html', context)
+
+
+def get_dashboard_data(request):
+    exam_year = request.GET.get('exam_year')
+    exam_class = request.GET.get('exam_class')
+    subject = request.GET.get('subject')
+    session = request.GET.get('session')
+
+    # Base queryset for center registrations
+    registrations = CenterRegistration.objects.all()
+    
+    # Apply filters
+    if exam_year:
+        registrations = registrations.filter(exam_year=exam_year)
+    if exam_class:
+        registrations = registrations.filter(exam_class_id=exam_class)
+    if subject:
+        registrations = registrations.filter(subject_id=subject)
+
+    # Get inspection sessions
+    sessions_data = []
+    for reg in registrations:
+        sessions_query = InspectionSession.objects.filter(
+            exam_center=reg.center,
+            subject=reg.subject,
+            exam_year=reg.exam_year
+        )
+        
+        if session:
+            sessions_query = sessions_query.filter(subject_session_id=session)
+
+        sessions = sessions_query.values(
+            'inspection_room__name',
+            'scripts_counted',
+            'present',
+            'absent',
+            'subject_session__name'
+        )
+
+        center_data = {
+            'center_name': reg.center.name,
+            'center_number': reg.center.Center_number,
+            'registered_candidates': reg.registered_candidates,
+            'sessions': list(sessions),
+            'has_deviations': any(
+                s['scripts_counted'] != reg.registered_candidates 
+                for s in sessions
+            )
+        }
+        sessions_data.append(center_data)
+
+    # Calculate summary data
+    summary = {
+        'total_envelopes': sum(len(d['sessions']) for d in sessions_data),
+        'total_scripts': sum(
+            s['scripts_counted'] 
+            for d in sessions_data 
+            for s in d['sessions']
+        ),
+        'deviating_sessions': sum(
+            1 for d in sessions_data if d['has_deviations']
+        )
+    }
+
+    return JsonResponse({
+        'summary': summary,
+        'sessions': sessions_data
+    })
+
+
+def check_subject_sessions(request):
+    subject_id = request.GET.get('subject_id')
+    if not subject_id:
+        return JsonResponse({'error': 'Subject ID required'}, status=400)
+
+    sessions = Session.objects.filter(subject_id=subject_id)
+    has_sessions = sessions.exists()
+
+    return JsonResponse({
+        'has_sessions': has_sessions,
+        'sessions': list(sessions.values('id', 'name', 'code')) if has_sessions else []
+    })
+
+
 
 
 

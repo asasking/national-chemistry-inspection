@@ -1,0 +1,26 @@
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.summary-card {
+    border-radius: 0.5rem;
+    transition: transform 0.2s;
+}
+
+.summary-card:hover {
+    transform: translateY(-5px);
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 0, 0, 0.075);
+    cursor: pointer;
+}
+
+.session-row {
+    display: none;
+    background-color: #f8f9fa;
+}
+
+.session-row.show {
+    display: table-row;
+}

@@ -1,65 +1,445 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NECTA Management System - {% block title %}{% endblock %}</title>
-    
+
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     
-    <!-- Custom CSS -->
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    <!-- AOS Animation Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
     <style>
-        .navbar-brand {
+        /* Global Styling */
+        :root {
+            --primary-color: #006400;
+            --accent-color: #ffd700;
+            --hover-color: #ffffff;
+            --bg-light: rgba(139, 187, 142, 0.512);
+            --transition-speed: 0.3s;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-light);
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+            padding-bottom: 60px; /* Space for footer */
+        }
+        
+        /* Educational Background Elements */
+        .bg-element {
+            position: fixed;
+            opacity: 0.05;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .bg-element.books {
+            bottom: 50px;
+            right: 30px;
+            font-size: 15rem;
+            transform: rotate(-15deg);
+            color: var(--primary-color);
+        }
+        
+        .bg-element.graduation-cap {
+            top: 100px;
+            left: 50px;
+            font-size: 12rem;
+            transform: rotate(15deg);
+            color: var(--primary-color);
+        }
+        
+        .bg-element.pencil {
+            bottom: 150px;
+            left: 30%;
+            font-size: 10rem;
+            transform: rotate(45deg);
+            color: var(--primary-color);
+        }
+
+        /* Sidebar Navigation - Only for small screens */
+        .sidebar {
+            height: 100%;
+            width: 0;
+            position: fixed;
+            z-index: 1010;
+            top: 0;
+            left: 0;
+            background-color: var(--primary-color);
+            overflow-x: hidden;
+            transition: all var(--transition-speed) ease-in-out;
+            padding-top: 4rem;
+            box-shadow: 3px 0 15px rgba(0,0,0,0.1);
+        }
+
+        .sidebar a {
+            padding: 0.9rem 1.5rem;
+            text-decoration: none;
+            font-size: 1.1rem;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            margin: 0.3rem 0;
+            transition: all var(--transition-speed) ease-in-out;
+            border-left: 4px solid transparent;
+        }
+
+        .sidebar a:hover {
+            color: var(--hover-color);
+            background-color: rgba(255,255,255,0.1);
+            border-left: 4px solid var(--accent-color);
+            transform: translateX(5px);
+        }
+
+        .sidebar .closebtn {
+            position: absolute;
+            top: 0.5rem;
+            right: 1rem;
+            font-size: 2rem;
+            color: var(--accent-color);
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+
+        .sidebar .closebtn:hover {
+            color: var(--hover-color);
+            transform: rotate(90deg);
+            transition: transform 0.5s ease-in-out;
+        }
+
+        /* Top Fixed Navbar */
+        .navbar-top {
+            background-color: var(--primary-color);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .navbar-brand-top {
             font-weight: bold;
+            color: var(--accent-color);
+            text-decoration: none;
+            transition: all var(--transition-speed) ease-in-out;
+            display: flex;
+            align-items: center;
         }
+
+        .navbar-brand-top:hover {
+            color: var(--hover-color);
+            transform: scale(1.02);
+        }
+
+        .navbar-brand-top img {
+            height: 50px;
+            margin-right: 0.8rem;
+            transition: transform var(--transition-speed) ease-in-out;
+        }
+        
+        .navbar-brand-top:hover img {
+            transform: rotate(10deg);
+        }
+
+        /* Desktop Navigation Menu */
+        .desktop-nav {
+            display: none;
+        }
+        
+        .desktop-nav .nav-item {
+            margin: 0 0.5rem;
+        }
+        
+        .desktop-nav .nav-link {
+            color: var(--accent-color);
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: all var(--transition-speed) ease-in-out;
+            position: relative;
+        }
+        
+        .desktop-nav .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            background: var(--accent-color);
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: width var(--transition-speed) ease-in-out;
+        }
+        
+        .desktop-nav .nav-link:hover {
+            color: var(--hover-color);
+        }
+        
+        .desktop-nav .nav-link:hover::after {
+            width: 80%;
+        }
+
+        .openbtn {
+            font-size: 1.6rem;
+            cursor: pointer;
+            background-color: transparent;
+            color: var(--accent-color);
+            border: none;
+            padding: 0.5rem;
+            margin-right: 1rem;
+            transition: all var(--transition-speed) ease-in-out;
+        }
+
+        .openbtn:hover {
+            color: var(--hover-color);
+            transform: scale(1.1);
+        }
+
+        /* Main Content Styling */
+        main {
+            margin-top: 80px; /* Account for fixed top navbar */
+            padding: 1.5rem;
+            transition: margin-left var(--transition-speed) ease-in-out;
+        }
+
+        /* Custom background for extended templates */
+        .page-background {
+            {% block custom_background %}
+            /* Default background styling - will be overridden by child templates */
+            background-color: var(--bg-light);
+            {% endblock %}
+        }
+
+        /* Footer Styling */
         .footer {
+            background-color: var(--primary-color);
             padding: 1rem 0;
-            margin-top: 2rem;
-            background-color: #f8f9fa;
-            border-top: 1px solid #dee2e6;
+            color: var(--accent-color);
+            border-top: 3px solid black;
+            text-align: center;
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            z-index: 999;
         }
+
+        .footer span {
+            font-size: 0.9rem;
+            transition: all var(--transition-speed) ease-in-out;
+        }
+        
+        .footer span:hover {
+            color: var(--hover-color);
+        }
+
+        /* Responsive behavior */
+        @media screen and (min-width: 992px) {
+            .sidebar {
+                display: none; /* Hide sidebar completely on large screens */
+            }
+            
+            .openbtn {
+                display: none; /* Hide sidebar toggle on large screens */
+            }
+            
+            .desktop-nav {
+                display: flex; /* Show desktop navigation */
+            }
+        }
+
+        @media screen and (max-width: 991px) {
+            .sidebar {
+                width: 0; /* Start with hidden sidebar */
+            }
+            
+            .openbtn {
+                display: block; /* Show sidebar toggle on small screens */
+            }
+            
+            .desktop-nav {
+                display: none; /* Hide desktop navigation */
+            }
+            
+            .navbar-brand-top {
+                font-size: 0.9rem;
+            }
+            
+            .navbar-brand-top img {
+                height: 40px;
+            }
+        }
+
+        @media screen and (max-width: 576px) {
+            .navbar-brand-top {
+                font-size: 0.75rem;
+            }
+            
+            .navbar-brand-top img {
+                height: 35px;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-10px) rotate(5deg);
+            }
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+        }
+
+        .content-animation {
+            animation: fadeIn 0.8s ease-in-out;
+        }
+        
+        .float-animation {
+            animation: float 6s infinite ease-in-out;
+        }
+
+        /* Allow child templates to add custom styles */
+        {% block additional_styles %}
+       
+        {% endblock %}
     </style>
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-light">
-        <div class="container">
-            <a class="navbar-brand" href="/">NECTA System</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+    <!-- Educational Background Elements -->
+    <div class="bg-element books">
+        <i class="bi bi-book"></i>
+    </div>
+    <div class="bg-element graduation-cap">
+        <i class="bi bi-mortarboard"></i>
+    </div>
+    <div class="bg-element pencil">
+        <i class="bi bi-pencil"></i>
+    </div>
+
+    <!-- Mobile Sidebar Navigation (only shows on small screens when toggled) -->
+    <div id="mySidebar" class="sidebar">
+        <button class="closebtn" onclick="toggleSidebar()">&times;</button>
+        <a href="{% url 'inspection:validate_inspection_center' %}" data-aos="fade-right" data-aos-delay="100">
+            <i class="bi bi-signpost-fill me-3"></i> Join Inspection Center
+        </a>
+        <a href="{% url 'inspection:upload_inspection_data' %}" data-aos="fade-right" data-aos-delay="200">
+            <i class="bi bi-upload me-3"></i> Upload Inspection Data
+        </a>
+        
+        <a class="nav-link" href="{% url 'inspection:dashboard' %}">
+            <i class="bi bi-speedometer2 me-2"></i> Dashboard
+        </a>
+       
+    </div>
+
+    <!-- Top Navbar -->
+    <nav class="navbar-top">
+        <div class="d-flex align-items-center">
+            <!-- Hamburger menu icon for small screens -->
+            <button class="openbtn" onclick="toggleSidebar()">
+                <i class="bi bi-list"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'inspection:validate_inspection_center' %}">join inspection</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'inspection:upload_inspection_data' %}">Upload Inspection Data</a>
-                    </li>
-                    <!-- Add more navigation items here -->
-                </ul>
-            </div>
+            
+            <a class="navbar-brand-top" href="/">
+                <img src="{% static 'image/necta_logo.png' %}" alt="necta_logo" class="float-animation" >
+                <span>NECTA Examination Inspection System</span>
+            </a>
+           
+            
+           
         </div>
+        
+        <!-- Desktop Navigation (only visible on large screens) -->
+        <ul class="desktop-nav nav">
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'inspection:validate_inspection_center' %}">
+                    <i class="bi bi-signpost-fill me-2"></i> Join Inspection Center
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'inspection:upload_inspection_data' %}">
+                    <i class="bi bi-upload me-2"></i> Upload Inspection Data
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'inspection:dashboard' %}">
+                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
+                </a>
+            </li>
+            <!-- You can add more navigation items here -->
+        </ul>
     </nav>
 
-    <!-- Main Content -->
-    <main class="container py-4">
+    <!-- Main Content with customizable background -->
+    <main id="main" class="content-animation page-background">
         {% block content %}
         {% endblock %}
     </main>
 
     <!-- Footer -->
     <footer class="footer">
-        <div class="container text-center">
-            <span class="text-muted">&copy; {% now "Y" %} NECTA Management System. All rights reserved.</span>
+        <div class="container">
+            <span>&copy; {% now "Y" %} NECTA Management System. All rights reserved.</span>
         </div>
     </footer>
 
-    <!-- Bootstrap JS Bundle with Popper -->
+    <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     
-    <!-- Custom JavaScript Block -->
+    <script>
+        // Initialize AOS animations
+        AOS.init({
+            duration: 800,
+            once: true
+        });
+        
+        // Handle sidebar toggle (for small screens only)
+        function toggleSidebar() {
+            const sidebar = document.getElementById("mySidebar");
+            
+            if (sidebar.style.width === "280px") {
+                sidebar.style.width = "0";
+            } else {
+                sidebar.style.width = "280px";
+            }
+        }
+        
+        // Make sure sidebar is hidden on page load
+        document.addEventListener("DOMContentLoaded", function() {
+            const sidebar = document.getElementById("mySidebar");
+            sidebar.style.width = "0";
+        });
+    </script>
+
     {% block extra_js %}
     {% endblock %}
 </body>
