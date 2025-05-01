@@ -53,7 +53,7 @@ class Session(models.Model):
 
     class Meta:
         ordering = ['name']
-    unique_together = ('subject', 'name', 'code')
+        unique_together = ('subject', 'name', 'code')
 
     def __str__(self):
         return f"{self.subject.name} - {self.name} ({self.code})"
@@ -115,12 +115,15 @@ class InspectionSession(models.Model):
         ]
 
 class InspectionRoomSummaries(models.Model):
+    # needs to confirm its necesssity 
+    # inspection_session = models.ForeignKey(InspectionSession, related_name='room_summaries', on_delete=models.CASCADE, blank=True, null=True)
     inspection_room = models.ForeignKey(InspectionRoom, related_name='room_summaries', on_delete=models.CASCADE)
     exam_centers_inspected = models.IntegerField(default=0)
     total_envelopes_received = models.IntegerField(default=0)
     total_scripts_counted = models.IntegerField(default=0)
     
-    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspection_room', blank=True, null=True)
+    # no necessity for the subject field in the summaries
+    # subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspection_room', blank=True, null=True)
     
     # checking for documents issues
 
