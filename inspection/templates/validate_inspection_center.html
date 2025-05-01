@@ -1,70 +1,463 @@
 {% extends 'base.html' %}
 
-{% block content %}
-<div class="container mt-4">
-    <h2>Validate Inspection Center</h2>
+{% block title %}Validate Inspection Center{% endblock %}
 
+{% block custom_background %}
+background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(248,249,250,0.8) 100%);
+background-attachment: fixed;
+{% endblock %}
+
+{% block additional_styles %}
+.form-card {
+    background-color: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.form-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+}
+
+.card-header-custom {
+    background-color: #006400;
+    color: gold;
+    padding: 1.5rem;
+    border-bottom: 3px solid black;
+    position: relative;
+    overflow: hidden;
+}
+
+.card-header-custom h2 {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    position: relative;
+    z-index: 2;
+}
+
+.card-header-custom .subtitle {
+    font-size: 0.9rem;
+    opacity: 0.9;
+    position: relative;
+    z-index: 2;
+}
+
+.card-header-icon {
+    position: absolute;
+    right: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 2.5rem;
+    color: rgba(255, 215, 0, 0.3);
+    z-index: 1;
+}
+
+.form-section {
+    padding: 2rem;
+    position: relative;
+}
+
+.form-floating {
+    margin-bottom: 1.5rem;
+}
+
+.form-floating > label {
+    color: #495057;
+}
+
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 2px solid #e0e0e0;
+    padding: 0.75rem 1rem;
+    height: calc(3.5rem + 2px);
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #006400;
+    box-shadow: 0 0 0 0.25rem rgba(0, 100, 0, 0.25);
+}
+
+.form-select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23006400' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+    background-position: right 0.75rem center;
+}
+
+.option-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.option-card {
+    flex: 1 0 calc(33.333% - 1rem);
+    min-width: 120px;
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #495057;
+    position: relative;
+    overflow: hidden;
+}
+
+.option-card:hover {
+    border-color: #006400;
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.option-card.selected {
+    border-color: #006400;
+    background-color: rgba(0, 100, 0, 0.05);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.option-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 5px;
+    right: 10px;
+    color: #006400;
+    font-weight: bold;
+}
+
+.option-card .option-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    color: #006400;
+    display: block;
+}
+
+.option-card .option-text {
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.btn-submit {
+    background-color: #006400;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-submit:hover {
+    background-color: #005000;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+}
+
+.btn-submit:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.btn-submit::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.5);
+    opacity: 0;
+    border-radius: 100%;
+    transform: translate(-50%, -50%);
+    transition: all 0.5s ease;
+}
+
+.btn-submit:hover::after {
+    width: 300px;
+    height: 300px;
+    opacity: 0;
+}
+
+.alert {
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+    border-left: 5px solid;
+    animation: slideInDown 0.5s ease forwards;
+}
+
+.alert-success {
+    background-color: rgba(0, 128, 0, 0.1);
+    border-left-color: #006400;
+}
+
+.alert-danger {
+    background-color: rgba(220, 53, 69, 0.1);
+    border-left-color: #dc3545;
+}
+
+.alert-warning {
+    background-color: rgba(255, 193, 7, 0.1);
+    border-left-color: #ffc107;
+}
+
+.alert-info {
+    background-color: rgba(13, 202, 240, 0.1);
+    border-left-color: #0dcaf0;
+}
+
+.form-text {
+    color: #6c757d;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    transition: all 0.3s ease;
+}
+
+.educational-element {
+    position: absolute;
+    opacity: 0.5;
+    color: #006400;
+    z-index: 0;
+    pointer-events: none;
+    animation: floating 8s infinite ease-in-out;
+}
+
+.educational-element.pencil {
+    top: 20px;
+    right: 2rem;
+    font-size: 3rem;
+    transform: rotate(45deg);
+    animation-delay: 0s;
+}
+
+.educational-element.book {
+    bottom: 2rem;
+    left: 2rem;
+    font-size: 2.5rem;
+    animation-delay: 1s;
+}
+
+.educational-element.calculator {
+    top: 30%;
+    right: 5%;
+    font-size: 2rem;
+    animation-delay: 2s;
+}
+
+@keyframes floating {
+    0% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(5deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
+}
+
+@keyframes slideInDown {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Loader animation */
+.loader {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(0, 100, 0, 0.2);
+    border-radius: 50%;
+    border-top-color: #006400;
+    animation: spin 1s linear infinite;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Decorative elements */
+.decoration-circle {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.1;
+    z-index: 0;
+    background-color: #006400;
+}
+
+.decoration-circle-1 {
+    width: 200px;
+    height: 200px;
+    top: -50px;
+    right: -50px;
+}
+
+.decoration-circle-2 {
+    width: 100px;
+    height: 100px;
+    bottom: 50px;
+    left: -25px;
+}
+
+@media (max-width: 768px) {
+    .option-cards {
+        flex-direction: column;
+    }
+    
+    .option-card {
+        flex: 1 0 100%;
+    }
+    
+    .form-section {
+        padding: 1.5rem;
+    }
+}
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
     {% if messages %}
     <div class="messages">
         {% for message in messages %}
         <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-            {{ message }}
+            <div class="d-flex align-items-center">
+                <i class="bi {% if message.tags == 'error' %}bi-exclamation-triangle-fill{% elif message.tags == 'success' %}bi-check-circle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>
+                <div>{{ message }}</div>
+            </div>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
         {% endfor %}
     </div>
     {% endif %}
 
-    <div class="card">
-        <div class="card-body">
-            <form method="post">
-                {% csrf_token %}
-                <div class="mb-3">
-                    <label for="center_name" class="form-label">Center Name</label>
-                    <input type="text" class="form-control" id="center_name" name="center_name" required>
-                </div>
-
-                <div class="mb-3">
-                    <label for="exam_year" class="form-label">Exam Year</label>
-                    <input type="number" class="form-control" id="exam_year" name="exam_year" 
-                           value="{{ current_year }}" required>
-                </div>
-
-                <div class="mb-3">
-                    <label for="exam_class" class="form-label">Exam Class</label>
-                    <select class="form-select" id="exam_class" name="exam_class" required>
-                        <option value="">Select Exam Class</option>
-                        {% for exam_class in exam_classes %}
-                        <option value="{{ exam_class.id }}">{{ exam_class.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label for="subject" class="form-label">Subject</label>
-                    <select class="form-select" id="subject" name="subject" required disabled>
-                        <option value="">Select Subject</option>
-                    </select>
-                    <div id="subjectHelp" class="form-text text-muted">
-                        Select an exam class first
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="form-card" data-aos="fade-up">
+                <div class="card-header-custom">
+                    <h2>Validate Inspection Center</h2>
+                    <p class="subtitle">Enter center details to proceed with the inspection</p>
+                    <div class="card-header-icon">
+                        <i class="bi bi-shield-check"></i>
                     </div>
+                    <div class="decoration-circle decoration-circle-1"></div>
                 </div>
+                
+                <div class="form-section">
+                    <div class="educational-element pencil">
+                        <i class="bi bi-pencil-fill"></i>
+                    </div>
+                    <div class="educational-element book">
+                        <i class="bi bi-book"></i>
+                    </div>
+                    <div class="educational-element calculator">
+                        <i class="bi bi-calculator"></i>
+                    </div>
+                    <div class="decoration-circle decoration-circle-2"></div>
+                    
+                    <form method="post" id="validationForm">
+                        {% csrf_token %}
+                        
+                        <div class="form-floating mb-4">
+                            <input type="text" class="form-control" id="center_name" name="center_name" placeholder="Center Name" required>
+                            <label for="center_name">Center Name</label>
+                        </div>
 
-                <button type="submit" class="btn btn-primary">Validate Center</button>
-            </form>
+                        <div class="form-floating mb-4">
+                            <input type="number" class="form-control" id="exam_year" name="exam_year" 
+                                   value="{{ current_year }}" placeholder="Exam Year" required>
+                            <label for="exam_year">Exam Year</label>
+                        </div>
+
+                        <label class="form-label">Exam Class</label>
+                        <div class="option-cards" id="examClassCards">
+                            {% for exam_class in exam_classes %}
+                            <div class="option-card" data-value="{{ exam_class.id }}">
+                                <span class="option-icon">
+                                    {% if exam_class.name == 'Standard 7' %}
+                                    <i class="bi bi-mortarboard"></i>
+                                    {% elif exam_class.name == 'Form 2' %}
+                                    <i class="bi bi-journal-text"></i>
+                                    {% elif exam_class.name == 'Form 4' %}
+                                    <i class="bi bi-award"></i>
+                                    {% elif exam_class.name == 'Form 6' %}
+                                    <i class="bi bi-trophy"></i>
+                                    {% else %}
+                                    <i class="bi bi-pencil-square"></i>
+                                    {% endif %}
+                                </span>
+                                <span class="option-text">{{ exam_class.name }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- Hidden input for exam class value -->
+                        <input type="hidden" id="exam_class" name="exam_class" required>
+                        
+                        <div class="mb-4">
+                            <label for="subject" class="form-label">Subject</label>
+                            <select class="form-select" id="subject" name="subject" required disabled>
+                                <option value="">Select Subject</option>
+                            </select>
+                            <div id="subjectHelp" class="form-text">
+                                <i class="bi bi-info-circle"></i> Select an exam class first
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-5">
+                            <button type="submit" class="btn btn-submit">
+                                <i class="bi bi-shield-check me-2"></i> Validate Center
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Original functionality
     const examClassSelect = document.getElementById('exam_class');
     const subjectSelect = document.getElementById('subject');
     const examYearInput = document.getElementById('exam_year');
     const subjectHelp = document.getElementById('subjectHelp');
+    
+    // New functionality for option cards
+    const examClassCards = document.querySelectorAll('.option-card');
+    const examClassCardsContainer = document.getElementById('examClassCards');
+    
+    // Select exam class card functionality
+    examClassCards.forEach(card => {
+        card.addEventListener('click', function() {
+            // Remove selected class from all cards
+            examClassCards.forEach(c => c.classList.remove('selected'));
+            
+            // Add selected class to clicked card
+            this.classList.add('selected');
+            
+            // Set the hidden input value
+            const value = this.getAttribute('data-value');
+            examClassSelect.value = value;
+            
+            // Trigger the change event to load subjects
+            const event = new Event('change');
+            examClassSelect.dispatchEvent(event);
+        });
+    });
 
     function loadSubjects() {
         const examClassId = examClassSelect.value;
@@ -73,11 +466,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!examClassId) {
             subjectSelect.disabled = true;
             subjectSelect.innerHTML = '<option value="">Select Subject</option>';
-            subjectHelp.textContent = 'Select an exam class first';
+            subjectHelp.innerHTML = '<i class="bi bi-info-circle"></i> Select an exam class first';
             return;
         }
 
-        subjectHelp.textContent = 'Loading subjects...';
+        subjectHelp.innerHTML = '<span class="loader"></span> Loading subjects...';
         subjectSelect.disabled = true;
 
         fetch(`/inspection/api/subjects-by-exam-class/?exam_class_id=${examClassId}&exam_year=${examYear}`)
@@ -96,19 +489,44 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
 
                 subjectSelect.disabled = false;
-                subjectHelp.textContent = data.subjects.length ? 
-                    'Select a subject' : 
-                    'No subjects found for this exam class';
+                subjectHelp.innerHTML = data.subjects.length ? 
+                    '<i class="bi bi-check-circle-fill text-success"></i> Please select a subject' : 
+                    '<i class="bi bi-exclamation-triangle-fill text-warning"></i> No subjects found for this exam class';
+                
+                // Add animation to subject dropdown
+                subjectSelect.classList.add('animate__animated', 'animate__fadeIn');
+                setTimeout(() => {
+                    subjectSelect.classList.remove('animate__animated', 'animate__fadeIn');
+                }, 1000);
             })
             .catch(error => {
                 console.error('Error:', error);
-                subjectHelp.textContent = 'Error loading subjects. Please try again.';
+                subjectHelp.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger"></i> Error loading subjects. Please try again.';
                 subjectSelect.disabled = true;
             });
     }
 
     examClassSelect.addEventListener('change', loadSubjects);
     examYearInput.addEventListener('change', loadSubjects);
+    
+    // Form submission animation
+    const form = document.getElementById('validationForm');
+    form.addEventListener('submit', function(event) {
+        const submitBtn = form.querySelector('.btn-submit');
+        submitBtn.innerHTML = '<span class="loader"></span> Validating...';
+        submitBtn.disabled = true;
+    });
+    
+    // Alert auto-dismiss after 5 seconds
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(alert => {
+        setTimeout(() => {
+            const closeBtn = alert.querySelector('.btn-close');
+            if (closeBtn) {
+                closeBtn.click();
+            }
+        }, 5000);
+    });
 });
 </script>
 {% endblock %}

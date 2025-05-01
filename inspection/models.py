@@ -120,6 +120,7 @@ class InspectionRoomSummaries(models.Model):
     total_envelopes_received = models.IntegerField(default=0)
     total_scripts_counted = models.IntegerField(default=0)
     
+    subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspection_room', blank=True, null=True)
     
     # checking for documents issues
 
@@ -129,7 +130,7 @@ class InspectionRoomSummaries(models.Model):
     exam_sessions_missing_ISAL=models.IntegerField(default=0)
     exam_sessions_missing_sitting_plan = models.IntegerField(default=0)
     exam_sessions_missing_certificate_of_invigilation =models.IntegerField(default=0)
-
+    missing_documents = models.IntegerField(default=0)
 
 
 class InspectionCenterSummaries(models.Model):
