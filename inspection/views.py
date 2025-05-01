@@ -562,7 +562,7 @@ class DashboardView(TemplateView):
                 inspection_center__exam_year=exam_year
             )
 
-        # Calculate overall statistics
+        # Enhanced overall statistics calculation
         overall_stats = center_summaries.aggregate(
             total_centers=Count('inspection_center', distinct=True),
             total_rooms=Sum('total_inspection_rooms'),
@@ -572,6 +572,13 @@ class DashboardView(TemplateView):
             total_absentees=Sum('total_absentees'),
             total_missing_docs=Sum('total_document_issues')
         )
+
+        # Add percentage calculations
+        if overall_stats['total_presentees'] and overall_stats['total_absentees']:
+            total_candidates = overall_stats['total_presentees'] + overall_stats['total_absentees']
+            overall_stats['attendance_rate'] = (overall_stats['total_presentees'] / total_candidates) * 100
+        else:
+            overall_stats['attendance_rate'] = 0
 
         context['overall_stats'] = overall_stats
         

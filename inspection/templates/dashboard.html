@@ -42,18 +42,78 @@
         </form>
     </div>
 
-    <!-- Statistics Cards -->
-    <div class="statistics-section row mt-4">
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Total Centers</h5>
-                    <p class="card-text">{{ overall_stats.total_centers|default:0 }}</p>
+    
+
+    <!-- General Inspection Summary -->
+    {% if not selected_center %}
+    <div class="summary-statistics mt-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>General Inspection Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Total Centers</h6>
+                                <p class="h4">{{ overall_stats.total_centers|default:0 }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Total Rooms</h6>
+                                <p class="h4">{{ overall_stats.total_rooms|default:0 }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Total Scripts</h6>
+                                <p class="h4">{{ overall_stats.total_scripts|default:0 }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">Total Envelopes</h6>
+                                <p class="h4">{{ overall_stats.total_envelopes|default:0 }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">Attendance Summary</h6>
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <p class="mb-1">Present: {{ overall_stats.total_presentees|default:0 }}</p>
+                                        <p class="mb-1">Absent: {{ overall_stats.total_absentees|default:0 }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="card-title">Document Issues</h6>
+                                <p class="mb-1">Missing Documents: {{ overall_stats.total_missing_docs|default:0 }}</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-        <!-- Add more statistics cards -->
     </div>
+    {% endif %}
 
     <!-- Inspection Details Table (shown only when center is selected) -->
     {% if selected_center %}
