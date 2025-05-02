@@ -17,11 +17,36 @@
 
     <div class="card">
         <div class="card-body">
-            <h5 class="card-title">Upload Centers CSV File</h5>
+            <h5 class="card-title">Upload Centers and Registrations</h5>
             <p class="card-text">Current number of centers: {{ centers_count }}</p>
             
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" enctype="multipart/form-data" class="mb-4">
                 {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="exam_class" class="form-label">Exam Class</label>
+                        <select class="form-select" id="exam_class" name="exam_class" required>
+                            <option value="">Select Exam Class</option>
+                            {% for class in exam_classes %}
+                            <option value="{{ class.id }}">{{ class }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="subject" class="form-label">Subject</label>
+                        <select class="form-select" id="subject" name="subject" required>
+                            <option value="">Select Subject</option>
+                            {% for subject in subjects %}
+                            <option value="{{ subject.id }}">{{ subject }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="exam_year" class="form-label">Exam Year</label>
+                        <input type="number" class="form-control" id="exam_year" name="exam_year" 
+                               min="2000" max="2099" value="{{ default_year }}" required>
+                    </div>
+                </div>
                 <div class="mb-3">
                     <label for="file" class="form-label">Select CSV File</label>
                     <input type="file" class="form-control" id="file" name="file" accept=".csv" required>
@@ -35,9 +60,9 @@
         <h4>CSV Format Requirements:</h4>
         <ul>
             <li>File must be in CSV format</li>
-            <li>Required columns: name, Center_number</li>
-            <li>Optional columns: registered_candidates</li>
+            <li>Required columns: name, Center_number, registered_candidates</li>
             <li>Center_number must be unique</li>
+            <li>registered_candidates must be a positive number</li>
         </ul>
     </div>
 </div>
