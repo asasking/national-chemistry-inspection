@@ -11,8 +11,14 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Include Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <!-- Add professional font -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 
     <style>
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+        }
+
         /* Print-specific styles */
         @media print {
             /* Hide non-printable elements */
@@ -24,27 +30,38 @@
             .table th, .table td {
                 background-color: transparent !important;
                 border: 1px solid #000 !important;
+                padding: 3px !important;
             }
             
             /* Ensure page breaks between sessions */
             .session-sheet {
                 page-break-before: always;
+                page-break-inside: avoid;
             }
             
             /* Adjust font sizes for print */
             body {
-                font-size: 11pt;
+                font-size: 8pt;
+                line-height: 1.15;
+                font-family: 'Roboto', Arial, sans-serif;
             }
             
             th {
-                font-size: 10pt;
-                font-weight: bold;
+                font-size: 7.5pt;
+                font-weight: 500;
+            }
+            
+            td {
+                font-size: 8pt;
             }
             
             /* Remove shadows and fancy styling */
             * {
                 box-shadow: none !important;
                 text-shadow: none !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                background: transparent !important;
             }
             
             /* Ensure full width */
@@ -58,12 +75,29 @@
             .table {
                 border-collapse: collapse;
                 width: 100%;
+                margin-bottom: 8px;
             }
             
             /* Header styling */
             .print-header {
                 text-align: center;
-                margin-bottom: 20px;
+                margin-bottom: 8px;
+            }
+            
+            .print-header h3 {
+                font-size: 12pt;
+                font-weight: 500;
+                margin-bottom: 8px;
+            }
+
+            .print-header h4 {
+                font-size: 10pt;
+                margin-bottom: 8px;
+            }
+
+            .print-header img {
+                height: 50px !important;
+                width: 50px !important;
             }
             
             /* Remove table striping in print */
@@ -73,13 +107,62 @@
 
             .number-field {
                 background-color: transparent !important;
-                border-bottom: 1px solid #000 !important;
+                border: none !important;
+                border-bottom: none !important;
+                min-height: 16px;
+                min-width: 35px;
+                text-align: center;
             }
 
             .form-field-wide {
                 background-color: transparent !important;
-                border-bottom: 2px solid #000 !important; /* Thicker bottom border */
-                min-height: 35px; /* Even more height in print */
+                border: none !important;
+                border-bottom: none !important;
+                min-height: 16px;
+                min-width: 100px;
+            }
+
+            /* Adjust table column widths */
+            .table th.wide-column {
+                min-width: 80px; /* Reduced from 100px for inspector initials */
+            }
+
+            .table td:nth-child(2) {
+                min-width: 200px; /* Increased width for center name */
+                max-width: 250px; /* Maximum width to maintain layout */
+            }
+
+            .table td:nth-child(3) {
+                min-width: 80px; /* Center number width */
+            }
+
+            .table td.wide-cell {
+                min-width: 80px; /* Reduced from 100px for inspector initials */
+                padding: 3px 4px !important;
+            }
+
+            /* Make checkbox fields more compact */
+            .checkbox-field {
+                width: 25px;
+                height: 12px;
+                border: 1px solid #000;
+                display: block;
+                margin: 0 auto;
+                position: relative;
+                top: 20%;
+                transform: translateY(-50%);
+            }
+
+            /* Ensure checkbox container cells are properly aligned */
+            td.text-center {
+                vertical-align: middle;
+                height: 25px;
+                position: relative;
+            }
+
+            /* Remove underlines from signature fields */
+            p {
+                text-decoration: none;
             }
         }
         
@@ -100,43 +183,57 @@
         }
 
         .number-field {
-            border-bottom: 1px solid #000;
-            min-height: 25px;
-            display: inline-block;
-            min-width: 60px;
+            border: none;
+            min-height: 20px;
+            min-width: 50px;
             text-align: center;
         }
 
         .checkbox-field {
-            width: 20px;
-            height: 20px;
+            width: 16px;
+            height: 16px;
             border: 1px solid #000;
-            display: inline-block;
-            vertical-align: middle;
+            display: block;
             margin: 0 auto;
+            position: relative;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        td.text-center {
+            vertical-align: middle;
+            height: 25px;
+            position: relative;
         }
 
         /* Modified form field styles */
         .form-field-wide {
-            border-bottom: 1px solid #000;
-            min-height: 30px;  /* Increased height */
-            display: inline-block;
-            min-width: 120px; /* Increased width */
+            border: none;
+            min-height: 20px;
+            min-width: 100px;
             width: 100%;      /* Take full width of cell */
         }
 
         /* Adjust table column widths */
         .table th.wide-column {
-            min-width: 150px; /* Wider columns for inspection room and initials */
-            width: 150px;
+            min-width: 80px;
+            width: 80px;
+        }
+
+        .table td:nth-child(2) {
+            min-width: 200px;
+            max-width: 250px;
         }
 
         .table td.wide-cell {
-            min-width: 150px;
-            padding: 8px 12px; /* More padding for writing space */
+            min-width: 80px;
+            padding: 4px 6px;
         }
 
-       
+        /* Add table hover effect for better UX in browser */
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
     </style>
 </head>
 <body>
@@ -158,7 +255,7 @@
                 <center></center>
                
                 <h3 class="text-center">
-                <img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="100px" width="100px">
+                <img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="50px" width="50px">
                     NECTA INSPECTION SHEET</h3>
                 <div class="row mb-3">
                     <div class="col-md-6 mx-auto">
@@ -200,16 +297,16 @@
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
                         <td class="wide-cell">
-                            <div class="form-field-wide"></div>
+                            <div class="form-field-wide">&nbsp;</div>
                         </td>
-                        <td class="text-center"><div class="number-field"></div></td>
-                        <td class="text-center"><div class="number-field"></div></td>
-                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="number-field">&nbsp;</div></td>
+                        <td class="text-center"><div class="number-field">&nbsp;</div></td>
+                        <td class="text-center"><div class="number-field">&nbsp;</div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="wide-cell">
-                            <div class="form-field-wide"></div>
+                            <div class="form-field-wide">&nbsp;</div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -224,7 +321,7 @@
            
             <div class="print-header">
                 <h3 class="text-center">
-                    <img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="100px" width="100px">
+                    <img src="{% static 'image/necta_logo.png' %}" alt="" srcset="" height="50px" width="50px">
                     NECTA INSPECTION SHEET</h3>
                 <h4 class="text-center">Session: {{ subject_session.name }} ({{ subject_session.code }})</h4>
                 <div class="row mb-3">
@@ -233,8 +330,8 @@
                             <tr><th>Subject:</th><td>{{ inspection_center.subject.name }}</td></tr>
                             <tr><th>Exam Class:</th><td>{{ inspection_center.exam_class }}</td></tr>
                             <tr><th>Exam Year:</th><td>{{ inspection_center.exam_year }}</td></tr>
-                            <tr><th>Date:</th><td>_______________________</td></tr>
-                            <tr><th>Time:</th><td>_______________________</td></tr>
+                            <tr><th>Date:</th><td></td></tr>
+                            <tr><th>Time:</th><td></td></tr>
                         </table>
                     </div>
                 </div>
@@ -268,16 +365,16 @@
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
                         <td class="wide-cell">
-                            <div class="form-field-wide"></div>
+                            <div class="form-field-wide">&nbsp;</div>
                         </td>
-                        <td class="text-center"><div class="number-field"></div></td>
-                        <td class="text-center"><div class="number-field"></div></td>
-                        <td class="text-center"><div class="number-field"></div></td>
+                        <td class="text-center"><div class="number-field">&nbsp;</div></td>
+                        <td class="text-center"><div class="number-field">&nbsp;</div></td>
+                        <td class="text-center"><div class="number-field">&nbsp;</div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="text-center"><div class="checkbox-field"></div></td>
                         <td class="wide-cell">
-                            <div class="form-field-wide"></div>
+                            <div class="form-field-wide">&nbsp;</div>
                         </td>
                     </tr>
                     {% endfor %}

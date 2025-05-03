@@ -429,7 +429,7 @@ def print_inspection_sheet(request, center_id):
         registrations__subject=inspection_center.subject,
         registrations__exam_class=inspection_center.exam_class,
         registrations__exam_year=inspection_center.exam_year
-    ).distinct()
+    ).distinct().order_by('Center_number', 'name' )
 
     # Check if subject has sessions
     subject_sessions = Session.objects.filter(subject=inspection_center.subject)
