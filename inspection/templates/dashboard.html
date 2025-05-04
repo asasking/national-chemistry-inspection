@@ -120,52 +120,96 @@
     <div class="inspection-details mt-4">
         <div class="card">
             <div class="card-header">
-                <h5>Inspection Details - {{ selected_center.name }}</h5>
+                <h5>Inspection Details - {{ selected_center.name }} ({{ selected_center.subject.name }})</h5>
             </div>
             <div class="card-body">
                 <table class="table table-hover">
                     <thead>
                         <tr>
                             <th>Exam Center</th>
-                            <th>Subject</th>
                             <th>Registered</th>
-                            <th>Inspection Status</th>
-                            <th>Details</th>
+                            {% if is_session_based %}
+                                <th>Sessions</th>
+                            {% else %}
+                                <th>Inspection Status</th>
+                                <th>Details</th>
+                            {% endif %}
                         </tr>
                     </thead>
                     <tbody>
-                        {% for data in inspection_data %}
-                        <tr>
-                            <td>{{ data.registration.center.name }}</td>
-                            <td>{{ data.registration.subject.name }}</td>
-                            <td>{{ data.registration.registered_candidates }}</td>
-                            <td>
-                                {% if data.inspection_sessions %}
-                                    <span class="badge bg-success">Inspected</span>
-                                {% else %}
-                                    <span class="badge bg-warning">Pending</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if data.inspection_sessions %}
-                                <button class="btn btn-sm btn-info" 
-                                        data-bs-toggle="collapse" 
-                                        data-bs-target="#sessions-{{ data.registration.id }}">
-                                    View Sessions
-                                </button>
-                                <div id="sessions-{{ data.registration.id }}" class="collapse mt-2">
-                                    {% for session in data.inspection_sessions %}
-                                    <div class="inspection-session-details">
-                                        <small>Room: {{ session.inspection_room.name }}</small><br>
-                                        <small>Scripts: {{ session.scripts_counted }}</small><br>
-                                        <small>Present: {{ session.present }} | Absent: {{ session.absent }}</small>
+                        {% if is_session_based %}
+                            {% for data in inspection_data %}
+                            <tr>
+                                <td>{{ data.registration.center.name }}</td>
+                                <td>{{ data.registration.registered_candidates }}</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        {% for session_data in data.sessions %}
+                                            {% if session_data.inspection %}
+                                                <button class="btn btn-sm btn-success" 
+                                                        data-bs-toggle="collapse" 
+                                                        data-bs-target="#session-{{ data.registration.id }}-{{ session_data.session.id }}">
+                                                    {{ session_data.session.code }}
+                                                </button>
+                                                <div id="session-{{ data.registration.id }}-{{ session_data.session.id }}" 
+                                                     class="collapse mt-2 w-100">
+                                                    <div class="card">
+                                                        <div class="card-body">
+                                                            <p><strong>Room:</strong> {{ session_data.inspection.inspection_room.name }}</p>
+                                                            <p><strong>Present:</strong> {{ session_data.inspection.present }} | 
+                                                               <strong>Absent:</strong> {{ session_data.inspection.absent }}</p>
+                                                            <p><strong>Scripts:</strong> {{ session_data.inspection.scripts_counted }}</p>
+                                                            <p><strong>Documents:</strong>
+                                                                ISAL {% if session_data.inspection.isal_present %}✓{% else %}✗{% endif %} |
+                                                                Sitting Plan {% if session_data.inspection.sitting_plan_present %}✓{% else %}✗{% endif %} |
+                                                                Certificate {% if session_data.inspection.certificate_of_invigilation_present %}✓{% else %}✗{% endif %}
+                                                            </p>
+                                                            <p><strong>Inspector:</strong> {{ session_data.inspection.inspector_initials|default:"Not provided" }}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <span class="badge bg-warning">{{ session_data.session.code }}</span>
+                                            {% endif %}
+                                        {% endfor %}
                                     </div>
-                                    {% endfor %}
-                                </div>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            {% for data in inspection_data %}
+                            <tr>
+                                <td>{{ data.registration.center.name }}</td>
+                                <td>{{ data.registration.registered_candidates }}</td>
+                                <td>
+                                    <span class="badge bg-success">Inspected</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" 
+                                            data-bs-toggle="collapse" 
+                                            data-bs-target="#inspection-{{ data.registration.id }}">
+                                        View Details
+                                    </button>
+                                    <div id="inspection-{{ data.registration.id }}" class="collapse mt-2">
+                                        <div class="card">
+                                            <div class="card-body">
+                                                <p><strong>Room:</strong> {{ data.inspection.inspection_room.name }}</p>
+                                                <p><strong>Present:</strong> {{ data.inspection.present }} | 
+                                                   <strong>Absent:</strong> {{ data.inspection.absent }}</p>
+                                                <p><strong>Scripts:</strong> {{ data.inspection.scripts_counted }}</p>
+                                                <p><strong>Documents:</strong>
+                                                    ISAL {% if data.inspection.isal_present %}✓{% else %}✗{% endif %} |
+                                                    Sitting Plan {% if data.inspection.sitting_plan_present %}✓{% else %}✗{% endif %} |
+                                                    Certificate {% if data.inspection.certificate_of_invigilation_present %}✓{% else %}✗{% endif %}
+                                                </p>
+                                                <p><strong>Inspector:</strong> {{ data.inspection.inspector_initials|default:"Not provided" }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% endif %}
                     </tbody>
                 </table>
             </div>

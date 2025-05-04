@@ -583,14 +583,18 @@ class DashboardView(TemplateView):
         context['overall_stats'] = overall_stats
         
         if inspection_center_id:
-            # Use select_related to fetch related data in one query
             inspection_center = InspectionCenter.objects.select_related(
                 'exam_class', 'subject'
             ).get(id=inspection_center_id)
             
             context['selected_center'] = inspection_center
             
-            # Optimize queries with select_related
+            # Check if subject has sessions
+            has_sessions = Session.objects.filter(
+                subject=inspection_center.subject
+            ).exists()
+            context['is_session_based'] = has_sessions
+            
             registrations = CenterRegistration.objects.select_related(
                 'center', 'subject'
             ).filter(
@@ -598,42 +602,51 @@ class DashboardView(TemplateView):
                 subject=inspection_center.subject,
                 exam_year=inspection_center.exam_year
             )
-            
-            # Optimize inspection sessions query
-            inspection_sessions = InspectionSession.objects.select_related(
-                'inspection_room', 'exam_center', 'subject'
-            ).filter(
-                inspection_room__center=inspection_center
-            )
-            
-            if inspection_room_id:
-                inspection_sessions = inspection_sessions.filter(
-                    inspection_room_id=inspection_room_id
+
+            if has_sessions:
+                # Handle session-based subjects
+                sessions = Session.objects.filter(
+                    subject=inspection_center.subject
                 )
-                context['selected_room'] = InspectionRoom.objects.get(id=inspection_room_id)
-            
-            # Combine registration and inspection data more efficiently 
-            inspection_data = []
-            session_cache = {}  # Cache to store filtered sessions
-            
-            for reg in registrations:
-                if reg.id not in session_cache:
-                    session_cache[reg.id] = inspection_sessions.filter(
-                        exam_center=reg.center,
-                        subject=reg.subject
-                    )
+                inspection_data = []
                 
-                sessions = session_cache[reg.id]
-                if sessions.exists():
-                    inspection_data.append({
-                        'registration': reg,
-                        'inspection_sessions': sessions
-                    })
-            
+                for reg in registrations:
+                    session_data = []
+                    for session in sessions:
+                        inspection_session = InspectionSession.objects.filter(
+                            exam_center=reg.center,
+                            subject=reg.subject,
+                            subject_session=session,
+                            exam_year=inspection_center.exam_year
+                        ).select_related('inspection_room').first()
+                        
+                        session_data.append({
+                            'session': session,
+                            'inspection': inspection_session
+                        })
+                    
+                    if any(sd['inspection'] for sd in session_data):
+                        inspection_data.append({
+                            'registration': reg,
+                            'sessions': session_data
+                        })
+            else:
+                # Handle stand-alone subjects
+                inspection_data = []
+                for reg in registrations:
+                    inspection_session = InspectionSession.objects.filter(
+                        exam_center=reg.center,
+                        subject=reg.subject,
+                        exam_year=inspection_center.exam_year
+                    ).select_related('inspection_room').first()
+                    
+                    if inspection_session:
+                        inspection_data.append({
+                            'registration': reg,
+                            'inspection': inspection_session
+                        })
+
             context['inspection_data'] = inspection_data
-            context['inspection_rooms'] = InspectionRoom.objects.filter(
-                center=inspection_center
-            ).select_related('center')
 
         # Optimize filter options queries
         context['inspection_centers'] = InspectionCenter.objects.select_related(
