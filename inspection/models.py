@@ -121,7 +121,21 @@ class InspectionRoomSummaries(models.Model):
     exam_centers_inspected = models.IntegerField(default=0)
     total_envelopes_received = models.IntegerField(default=0)
     total_scripts_counted = models.IntegerField(default=0)
-    
+    # new fields being added for practical and theory counts summries
+    theory_session_summaries = models.JSONField(default=dict, help_text={
+        "format": {
+            "session_code": {
+                "scripts_counted": 0,
+                "session_name": "Theory"
+            }
+        }
+    })
+    total_practical_scripts_counted = models.IntegerField(
+        default=0,
+        help_text="Total scripts counted across all practical sessions"
+    )
+
+
     # no necessity for the subject field in the summaries
     # subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='subject_inspection_room', blank=True, null=True)
     
@@ -135,13 +149,46 @@ class InspectionRoomSummaries(models.Model):
     exam_sessions_missing_certificate_of_invigilation =models.IntegerField(default=0)
     total_missing_documents = models.IntegerField(default=0)
 
+
+    def get_theory_scripts_by_session(self, session_code):
+        """Get scripts counted for a specific theory session"""
+        return self.theory_session_summaries.get(session_code, {}).get('scripts_counted', 0)
     def __str__(self):
-        return f"{self.inspection_room.name} - {self.exam_centers_inspected} exam centers inspected - {self.total_envelopes_received} envelopes received - {self.total_scripts_counted} scripts counted"
+        theory_counts = [
+            f"Theory {code}: {data['scripts_counted']}" 
+            for code, data in self.theory_session_summaries.items()
+        ]
+        theory_summary = " | ".join(theory_counts) if theory_counts else "No theory sessions"
+        
+        return (
+            f"{self.inspection_room.name} - "
+            f"Centers: {self.exam_centers_inspected} | "
+            f"Envelopes: {self.total_envelopes_received} | "
+            f"Total Scripts: {self.total_scripts_counted} | "
+            f"Theory: ({theory_summary}) | "
+            f"Practical Total: {self.total_practical_scripts_counted}"
+        )
     
 class InspectionCenterSummaries(models.Model):
     inspection_center = models.ForeignKey(InspectionCenter, related_name="inspection_center_summaries", on_delete=models.CASCADE,)
     total_envelopes_received = models.IntegerField(default=0)
     total_exam_centers_inspected = models.IntegerField(default=0)
+    
+    theory_session_summaries = models.JSONField(default=dict, help_text={
+        "format": {
+            "session_code": {
+                "scripts_counted": 0,
+                "session_name": "Theory"
+            }
+        }
+    })
+    # Practical sessions summary
+    total_practical_scripts_counted = models.IntegerField(
+        default=0,
+        help_text="Total scripts counted across all practical sessions"
+    )
+    
+
     inspection_session_missing_ISAL = models.IntegerField(default=0)
     inspection_session_missing_sitting_plan = models.IntegerField(default=0)
     inspection_session_missing_certificate_of_invigilation = models.IntegerField(default=0)
@@ -151,9 +198,26 @@ class InspectionCenterSummaries(models.Model):
     total_scripts_counted = models.IntegerField(default=0)
     total_absentees = models.IntegerField(default=0)
 
-    def __str__(self):
-        return f"{self.inspection_center.name} - {self.total_envelopes_received} envelopes received - {self.total_exam_centers_inspected} exam centers inspected - {self.total_inspection_rooms} inspection rooms - {self.total_presentees} presentees - {self.total_absentees} absentees - {self.total_scripts_counted} scripts counted"
+    def get_theory_scripts_by_session(self, session_code):
+        """Get scripts counted for a specific theory session"""
+        return self.theory_session_summaries.get(session_code, {}).get('scripts_counted', 0)
 
+    def __str__(self):
+        theory_counts = [
+            f"Theory {code}: {data['scripts_counted']}" 
+            for code, data in self.theory_session_summaries.items()
+        ]
+        theory_summary = " | ".join(theory_counts) if theory_counts else "No theory sessions"
+        
+        return (
+            f"{self.inspection_center.name} - "
+            f"Centers: {self.total_exam_centers_inspected} | "
+            f"Rooms: {self.total_inspection_rooms} | "
+            f"Theory: ({theory_summary}) | "
+            f"Practical Total: {self.total_practical_scripts_counted} | "
+            f"Present: {self.total_presentees} | "
+            f"Absent: {self.total_absentees}"
+        )
 
 
     
