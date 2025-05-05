@@ -589,7 +589,6 @@ class DashboardView(TemplateView):
             
             context['selected_center'] = inspection_center
             
-            # Check if subject has sessions
             has_sessions = Session.objects.filter(
                 subject=inspection_center.subject
             ).exists()
@@ -604,7 +603,6 @@ class DashboardView(TemplateView):
             )
 
             if has_sessions:
-                # Handle session-based subjects
                 sessions = Session.objects.filter(
                     subject=inspection_center.subject
                 )
@@ -612,33 +610,61 @@ class DashboardView(TemplateView):
                 
                 for reg in registrations:
                     session_data = []
+                    has_inspected_session = False
+                    
                     for session in sessions:
-                        inspection_session = InspectionSession.objects.filter(
+                        inspection_query = InspectionSession.objects.filter(
                             exam_center=reg.center,
                             subject=reg.subject,
                             subject_session=session,
                             exam_year=inspection_center.exam_year
-                        ).select_related('inspection_room').first()
+                        ).select_related('inspection_room')
+
+                        # Apply room filter if specified
+                        if inspection_room_id:
+                            inspection_query = inspection_query.filter(
+                                inspection_room_id=inspection_room_id
+                            )
+
+                        inspection_session = inspection_query.first()
                         
-                        session_data.append({
-                            'session': session,
-                            'inspection': inspection_session
-                        })
+                        if inspection_session:
+                            has_inspected_session = True
+                            session_data.append({
+                                'session': session,
+                                'inspection': inspection_session
+                            })
+                        elif not inspection_room_id:
+                            # Only add non-inspected sessions when not filtering by room
+                            session_data.append({
+                                'session': session,
+                                'inspection': None
+                            })
                     
-                    if any(sd['inspection'] for sd in session_data):
+                    # Add registration data only if it has relevant inspected sessions
+                    if has_inspected_session:
                         inspection_data.append({
                             'registration': reg,
                             'sessions': session_data
                         })
             else:
                 # Handle stand-alone subjects
+                inspection_query = InspectionSession.objects.filter(
+                    exam_center__in=registrations.values('center'),
+                    subject=inspection_center.subject,
+                    exam_year=inspection_center.exam_year
+                ).select_related('inspection_room')
+
+                if inspection_room_id:
+                    inspection_query = inspection_query.filter(
+                        inspection_room_id=inspection_room_id
+                    )
+
                 inspection_data = []
                 for reg in registrations:
-                    inspection_session = InspectionSession.objects.filter(
-                        exam_center=reg.center,
-                        subject=reg.subject,
-                        exam_year=inspection_center.exam_year
-                    ).select_related('inspection_room').first()
+                    inspection_session = inspection_query.filter(
+                        exam_center=reg.center
+                    ).first()
                     
                     if inspection_session:
                         inspection_data.append({

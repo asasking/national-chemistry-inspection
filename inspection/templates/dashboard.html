@@ -168,7 +168,7 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                            {% else %}
+                                            {% elif not selected_filters.inspection_room %}
                                                 <span class="badge bg-warning">{{ session_data.session.code }}</span>
                                             {% endif %}
                                         {% endfor %}
@@ -222,10 +222,11 @@
 
 {% block extra_js %}
 <script>
-$(document).ready(function() {  // Changed from window.load to document.ready
-    let isAutoSubmit = false;  // Flag to track auto-submit vs manual submit
+$(document).ready(function() {
+    let isAutoSubmit = false;
+    let lastFilterState = null;
 
-    // Function to update URL parameters without page reload
+    // Enhanced URL parameter handling
     function updateURLParameter(key, value) {
         const url = new URL(window.location.href);
         if (value) {
@@ -236,139 +237,138 @@ $(document).ready(function() {  // Changed from window.load to document.ready
         window.history.pushState({}, '', url);
     }
 
-    // Function to get URL parameter
-    function getURLParameter(key) {
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get(key);
-    }
-
-    // Modified submit function with loading state
+    // Enhanced submit function
     function submitDashboardFilter(showLoader = false) {
         const formData = new FormData($('#dashboardFilters')[0]);
         const submitButton = $('button[type="submit"]');
+        const currentState = new URLSearchParams(formData).toString();
         
-        // Only show loader for manual submissions
-        if (showLoader && !isAutoSubmit) {
+        // Prevent duplicate submissions
+        if (currentState === lastFilterState) {
+            return;
+        }
+        
+        if (showLoader) {
             submitButton.prop('disabled', true).html(
-                '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...'
+                '<span class="spinner-border spinner-border-sm"></span> Loading...'
             );
         }
         
         $.ajax({
             url: window.location.pathname,
             type: 'GET',
-            data: new URLSearchParams(formData).toString(),
+            data: currentState,
             success: function(response) {
+                lastFilterState = currentState;
                 const newDoc = new DOMParser().parseFromString(response, 'text/html');
                 
-                // Update statistics section
-                $('.statistics-section').html(
-                    $(newDoc).find('.statistics-section').html()
-                );
+                // Update summary if exists
+                if ($(newDoc).find('.summary-statistics').length) {
+                    $('.summary-statistics').replaceWith(
+                        $(newDoc).find('.summary-statistics')
+                    );
+                }
                 
-                // Update inspection details if present
+                // Update inspection details
                 if ($(newDoc).find('.inspection-details').length) {
-                    $('.inspection-details').html(
-                        $(newDoc).find('.inspection-details').html()
+                    $('.inspection-details').replaceWith(
+                        $(newDoc).find('.inspection-details')
                     );
                 } else {
                     $('.inspection-details').empty();
                 }
                 
-                // Reset button state only for manual submissions
-                if (showLoader && !isAutoSubmit) {
+                if (showLoader) {
                     submitButton.prop('disabled', false).html('Apply Filters');
                 }
             },
             error: function(xhr, status, error) {
-                console.error('Error updating dashboard:', error);
-                if (showLoader && !isAutoSubmit) {
+                console.error('Error:', error);
+                if (showLoader) {
                     submitButton.prop('disabled', false).html('Apply Filters');
                 }
             }
         });
     }
 
-    // Initialize event handlers
-    function initializeEventHandlers() {
-        // Modified inspection center change handler
-        $('#inspection_center').change(function() {
-            isAutoSubmit = true;
-            const centerId = $(this).val();
-            updateURLParameter('inspection_center', centerId);
-            
-            if (centerId) {
-                $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
-                
-                // Fetch rooms for selected center
-                $.get(`{% url 'inspection:get_inspection_rooms' %}?center=${centerId}`, function(data) {
-                    $('#inspection_room').html('<option value="">Select Room</option>');
-                    data.forEach(room => {
-                        $('#inspection_room').append(
-                            `<option value="${room.id}">${room.name}</option>`
-                        );
-                    });
-                    $('#inspection_room').prop('disabled', false);
-                    
-                    // Restore room selection if it exists in URL
-                    const urlRoom = getURLParameter('inspection_room');
-                    if (urlRoom) {
-                        $('#inspection_room').val(urlRoom);
-                    }
-                });
-            } else {
-                $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
-            }
-            
-            submitDashboardFilter(false);
-            isAutoSubmit = false;
-        });
+    // Enhanced room loading
+    function loadInspectionRooms(centerId, callback) {
+        if (!centerId) {
+            $('#inspection_room').html('<option value="">Select Room</option>').prop('disabled', true);
+            return;
+        }
 
-        // Modified dropdown change handlers
-        $('#inspection_room, #year').change(function() {
-            isAutoSubmit = true;
-            const key = $(this).attr('name');
-            const value = $(this).val();
-            updateURLParameter(key, value);
-            submitDashboardFilter(false);
-            isAutoSubmit = false;
+        $.get(`{% url 'inspection:get_inspection_rooms' %}?center=${centerId}`, function(data) {
+            $('#inspection_room')
+                .html('<option value="">Select Room</option>')
+                .prop('disabled', false);
+            
+            data.forEach(room => {
+                $('#inspection_room').append(
+                    `<option value="${room.id}">${room.name}</option>`
+                );
+            });
+            
+            if (typeof callback === 'function') callback();
         });
+    }
 
-        // Modified form submission handler
-        $('#dashboardFilters').submit(function(e) {
-            e.preventDefault();
-            isAutoSubmit = false;
+    // Event Handlers
+    $('#inspection_center').change(function() {
+        const centerId = $(this).val();
+        updateURLParameter('inspection_center', centerId);
+        
+        // Clear room selection when center changes
+        updateURLParameter('inspection_room', '');
+        
+        loadInspectionRooms(centerId, function() {
             submitDashboardFilter(true);
         });
+    });
 
-        // Handle form reset
-        $('button[type="reset"]').click(function(e) {
-            e.preventDefault();
-            isAutoSubmit = false;
-            $('#dashboardFilters')[0].reset();
-            window.location.href = window.location.pathname;
-        });
-    }
+    $('#inspection_room').change(function() {
+        const roomId = $(this).val();
+        updateURLParameter('inspection_room', roomId);
+        submitDashboardFilter(true);
+    });
 
-    // Initialize filters based on URL parameters
+    $('#year').change(function() {
+        updateURLParameter('year', $(this).val());
+        submitDashboardFilter(true);
+    });
+
+    // Form handlers
+    $('#dashboardFilters').submit(function(e) {
+        e.preventDefault();
+        submitDashboardFilter(true);
+    });
+
+    $('button[type="reset"]').click(function(e) {
+        e.preventDefault();
+        $('#dashboardFilters')[0].reset();
+        window.location.href = window.location.pathname;
+    });
+
+    // Initialize filters
     function initializeFilters() {
-        const urlYear = getURLParameter('year');
-        const urlCenter = getURLParameter('inspection_center');
-        
-        if (urlYear) {
-            $('#year').val(urlYear);
-        }
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlYear = urlParams.get('year');
+        const urlCenter = urlParams.get('inspection_center');
+        const urlRoom = urlParams.get('inspection_room');
+
+        if (urlYear) $('#year').val(urlYear);
         
         if (urlCenter) {
-            $('#inspection_center').val(urlCenter).trigger('change');
+            $('#inspection_center').val(urlCenter);
+            loadInspectionRooms(urlCenter, function() {
+                if (urlRoom) {
+                    $('#inspection_room').val(urlRoom);
+                }
+                submitDashboardFilter(false);
+            });
         }
-
-        // Initial load of data
-        submitDashboardFilter(false);
     }
 
-    // Run initialization
-    initializeEventHandlers();
     initializeFilters();
 });
 </script>
