@@ -583,12 +583,36 @@ class DashboardView(TemplateView):
         context['overall_stats'] = overall_stats
         
         if inspection_center_id:
-            inspection_center = InspectionCenter.objects.select_related(
-                'exam_class', 'subject'
-            ).get(id=inspection_center_id)
+            inspection_center = get_object_or_404(
+                InspectionCenter.objects.select_related('exam_class', 'subject'),
+                id=inspection_center_id
+            )
             
             context['selected_center'] = inspection_center
             
+            # Get center summary data
+            center_summary = InspectionCenterSummaries.objects.filter(
+                inspection_center=inspection_center
+            ).first()
+
+            if center_summary:
+                # Get room-specific summaries if room filter is applied
+                if inspection_room_id:
+                    room_summaries = InspectionRoomSummaries.objects.filter(
+                        inspection_room_id=inspection_room_id
+                    ).first()
+                    
+                    if room_summaries:
+                        # Update theory session summaries for the specific room
+                        center_summary.theory_session_summaries = room_summaries.theory_session_summaries
+                        center_summary.total_practical_scripts_counted = room_summaries.total_practical_scripts_counted
+                        center_summary.total_scripts_counted = room_summaries.total_scripts_counted
+                        center_summary.total_document_issues = room_summaries.total_missing_documents
+                        center_summary.total_inspection_rooms = 1  # Since we're filtering by one room
+
+            context['center_summary'] = center_summary
+            
+            # Existing session handling code
             has_sessions = Session.objects.filter(
                 subject=inspection_center.subject
             ).exists()
@@ -673,6 +697,21 @@ class DashboardView(TemplateView):
                         })
 
             context['inspection_data'] = inspection_data
+
+            # Add attendance data to center summary context
+            if center_summary:
+                context.update({
+                    'attendance_data': {
+                        'total_present': center_summary.total_presentees,
+                        'total_absent': center_summary.total_absentees,
+                        'attendance_rate': (
+                            (center_summary.total_presentees / 
+                             (center_summary.total_presentees + center_summary.total_absentees)) * 100
+                            if (center_summary.total_presentees + center_summary.total_absentees) > 0 
+                            else 0
+                        )
+                    }
+                })
 
         # Optimize filter options queries
         context['inspection_centers'] = InspectionCenter.objects.select_related(
