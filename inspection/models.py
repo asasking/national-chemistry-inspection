@@ -54,7 +54,10 @@ class Session(models.Model):
     class Meta:
         ordering = ['name']
         unique_together = ('subject', 'name', 'code')
-
+        indexes = [
+            models.Index(fields=['name']),
+            models.Index(fields=['code'])
+        ]
     def __str__(self):
         return f"{self.subject.name} - {self.name} ({self.code})"
 
