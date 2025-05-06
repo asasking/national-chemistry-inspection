@@ -545,24 +545,19 @@ class DashboardView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        
+
         # Get filter parameters
         inspection_center_id = self.request.GET.get('inspection_center')
         inspection_room_id = self.request.GET.get('inspection_room')
         exam_year = self.request.GET.get('year')
 
-        # Base queryset for summaries with select_related to avoid N+1 queries
-        center_summaries = InspectionCenterSummaries.objects.select_related(
-            'inspection_center'
-        ).all()
+        # Base queryset for center summaries
+        center_summaries = InspectionCenterSummaries.objects.select_related('inspection_center').all()
         
-        # Apply filters if provided
         if exam_year:
-            center_summaries = center_summaries.filter(
-                inspection_center__exam_year=exam_year
-            )
+            center_summaries = center_summaries.filter(inspection_center__exam_year=exam_year)
 
-        # Enhanced overall statistics calculation
+        # Aggregated statistics (general overview)
         overall_stats = center_summaries.aggregate(
             total_centers=Count('inspection_center', distinct=True),
             total_rooms=Sum('total_inspection_rooms'),
@@ -573,7 +568,7 @@ class DashboardView(TemplateView):
             total_missing_docs=Sum('total_document_issues')
         )
 
-        # Add percentage calculations
+        # Attendance rate calculation
         if overall_stats['total_presentees'] and overall_stats['total_absentees']:
             total_candidates = overall_stats['total_presentees'] + overall_stats['total_absentees']
             overall_stats['attendance_rate'] = (overall_stats['total_presentees'] / total_candidates) * 100
@@ -581,56 +576,46 @@ class DashboardView(TemplateView):
             overall_stats['attendance_rate'] = 0
 
         context['overall_stats'] = overall_stats
-        
+
+        # Inspection center filtering
         if inspection_center_id:
             inspection_center = get_object_or_404(
                 InspectionCenter.objects.select_related('exam_class', 'subject'),
                 id=inspection_center_id
             )
-            
             context['selected_center'] = inspection_center
-            
-            # Get center summary data
-            center_summary = InspectionCenterSummaries.objects.filter(
-                inspection_center=inspection_center
-            ).first()
 
-            if center_summary:
-                # Get room-specific summaries if room filter is applied
-                if inspection_room_id:
-                    room_summaries = InspectionRoomSummaries.objects.filter(
-                        inspection_room_id=inspection_room_id
-                    ).first()
-                    
-                    if room_summaries:
-                        # Update theory session summaries for the specific room
-                        center_summary.theory_session_summaries = room_summaries.theory_session_summaries
-                        center_summary.total_practical_scripts_counted = room_summaries.total_practical_scripts_counted
-                        center_summary.total_scripts_counted = room_summaries.total_scripts_counted
-                        center_summary.total_document_issues = room_summaries.total_missing_documents
-                        center_summary.total_inspection_rooms = 1  # Since we're filtering by one room
+            # Get center summary
+            center_summary = InspectionCenterSummaries.objects.filter(inspection_center=inspection_center).first()
 
-            context['center_summary'] = center_summary
-            
-            # Existing session handling code
-            has_sessions = Session.objects.filter(
-                subject=inspection_center.subject
-            ).exists()
+            # If filtering by inspection room, fetch room-specific summary instead
+            if inspection_room_id:
+                room_summary = InspectionRoomSummaries.objects.filter(
+                    inspection_room_id=inspection_room_id,
+                    inspection_room__center=inspection_center
+                ).first()
+                
+                if room_summary:
+                    context['room_summary'] = room_summary
+            else:
+                if center_summary:
+                    context['center_summary'] = center_summary
+
+            # Determine session-based inspections
+            has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
             context['is_session_based'] = has_sessions
-            
-            registrations = CenterRegistration.objects.select_related(
-                'center', 'subject'
-            ).filter(
+
+            # Fetch registrations
+            registrations = CenterRegistration.objects.select_related('center', 'subject').filter(
                 exam_class=inspection_center.exam_class,
                 subject=inspection_center.subject,
                 exam_year=inspection_center.exam_year
             )
 
+            # Inspection data retrieval
+            inspection_data = []
             if has_sessions:
-                sessions = Session.objects.filter(
-                    subject=inspection_center.subject
-                )
-                inspection_data = []
+                sessions = Session.objects.filter(subject=inspection_center.subject)
                 
                 for reg in registrations:
                     session_data = []
@@ -644,35 +629,20 @@ class DashboardView(TemplateView):
                             exam_year=inspection_center.exam_year
                         ).select_related('inspection_room')
 
-                        # Apply room filter if specified
                         if inspection_room_id:
-                            inspection_query = inspection_query.filter(
-                                inspection_room_id=inspection_room_id
-                            )
+                            inspection_query = inspection_query.filter(inspection_room_id=inspection_room_id)
 
                         inspection_session = inspection_query.first()
                         
                         if inspection_session:
                             has_inspected_session = True
-                            session_data.append({
-                                'session': session,
-                                'inspection': inspection_session
-                            })
+                            session_data.append({'session': session, 'inspection': inspection_session})
                         elif not inspection_room_id:
-                            # Only add non-inspected sessions when not filtering by room
-                            session_data.append({
-                                'session': session,
-                                'inspection': None
-                            })
-                    
-                    # Add registration data only if it has relevant inspected sessions
+                            session_data.append({'session': session, 'inspection': None})
+
                     if has_inspected_session:
-                        inspection_data.append({
-                            'registration': reg,
-                            'sessions': session_data
-                        })
+                        inspection_data.append({'registration': reg, 'sessions': session_data})
             else:
-                # Handle stand-alone subjects
                 inspection_query = InspectionSession.objects.filter(
                     exam_center__in=registrations.values('center'),
                     subject=inspection_center.subject,
@@ -680,60 +650,32 @@ class DashboardView(TemplateView):
                 ).select_related('inspection_room')
 
                 if inspection_room_id:
-                    inspection_query = inspection_query.filter(
-                        inspection_room_id=inspection_room_id
-                    )
+                    inspection_query = inspection_query.filter(inspection_room_id=inspection_room_id)
 
-                inspection_data = []
                 for reg in registrations:
-                    inspection_session = inspection_query.filter(
-                        exam_center=reg.center
-                    ).first()
+                    inspection_session = inspection_query.filter(exam_center=reg.center).first()
                     
                     if inspection_session:
-                        inspection_data.append({
-                            'registration': reg,
-                            'inspection': inspection_session
-                        })
+                        inspection_data.append({'registration': reg, 'inspection': inspection_session})
 
             context['inspection_data'] = inspection_data
 
-            # Add attendance data to center summary context
-            if center_summary:
-                context.update({
-                    'attendance_data': {
-                        'total_present': center_summary.total_presentees,
-                        'total_absent': center_summary.total_absentees,
-                        'attendance_rate': (
-                            (center_summary.total_presentees / 
-                             (center_summary.total_presentees + center_summary.total_absentees)) * 100
-                            if (center_summary.total_presentees + center_summary.total_absentees) > 0 
-                            else 0
-                        )
-                    }
-                })
+        # Context for filtering options
+        context.update({
+            'inspection_centers': InspectionCenter.objects.select_related('exam_class', 'subject').all(),
+            'exam_years': InspectionCenter.objects.values_list('exam_year', flat=True).distinct().order_by('-exam_year'),
+            'selected_filters': {
+                'year': exam_year,
+                'inspection_center': inspection_center_id,
+                'inspection_room': inspection_room_id,
+            }
+        })
 
-        # Optimize filter options queries
-        context['inspection_centers'] = InspectionCenter.objects.select_related(
-            'exam_class', 'subject'
-        ).all()
-        
-        context['exam_years'] = InspectionCenter.objects.values_list(
-            'exam_year', flat=True
-        ).distinct().order_by('-exam_year')
-        
-        # Preserve selected values
-        context['selected_filters'] = {
-            'year': exam_year,
-            'inspection_center': inspection_center_id,
-            'inspection_room': inspection_room_id,
-        }
-        
         return context
 
 
 def get_dashboard_subjects_by_exam_class(request):
-    """Ajax view to get subjects for dashboard filtering"""
+    """Ajax view to fetch subjects based on selected exam class."""
     exam_class_id = request.GET.get('exam_class')
     inspection_center_id = request.GET.get('inspection_center')
     
@@ -748,18 +690,11 @@ def get_dashboard_subjects_by_exam_class(request):
 
 
 def get_inspection_rooms(request):
-    """Ajax view to get inspection rooms for selected center"""
+    """Ajax view to fetch inspection rooms for a selected center."""
     center_id = request.GET.get('center')
     rooms = []
     
     if center_id:
-        rooms = InspectionRoom.objects.filter(
-            center_id=center_id
-        ).values('id', 'name')
+        rooms = InspectionRoom.objects.filter(center_id=center_id).values('id', 'name')
         
     return JsonResponse(list(rooms), safe=False)
-
-
-
-
-
