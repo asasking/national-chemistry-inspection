@@ -610,7 +610,7 @@ class DashboardView(TemplateView):
                 exam_class=inspection_center.exam_class,
                 subject=inspection_center.subject,
                 exam_year=inspection_center.exam_year
-            )
+            ).order_by('center__Center_number', 'center__name')
 
             # Inspection data retrieval
             inspection_data = []
