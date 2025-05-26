@@ -30,31 +30,6 @@
 
 {% block content %}
 
-<style>
-    /* css for scroll to top and scroll to buttom buttons.  they should appear  overlaying at the right bottom of the page */
-    #scrollToTop, #scrollToBottom {
-        position: fixed;
-        right: 20px;
-        bottom: 20px;
-        z-index: 1000;
-    }
-    
-    #scrollToBottom {
-        bottom: 70px; /* Adjusting position for the bottom button */
-    }
-    
-    /* Additional styles for buttons */
-    #scrollToTop, #scrollToBottom {
-        position: fixed;
-        right: 20px;
-        z-index: 1000;
-    }
-    
-    /* Additional styles for buttons */
-    #scrollToBottom {
-        bottom: 70px; /* Adjusting position for the bottom button */
-    }
-</style>
 
 
 
@@ -470,21 +445,11 @@
     {% endif %}
 </div>
 
-<!-- a button with scroll to top/bottom -->
-<button id="scrollToTop" class="btn btn-primary">
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-up" viewBox="0 0 16 16">
-        <path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/>
-      </svg>
 
-</button>
-<button id="scrollToBottom" class="btn btn-primary">
+{% endblock %}
 
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-down" viewBox="0 0 16 16">
-        <path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/>
-      </svg>
+{% block scroll_control %}
 
-
-</button>
 {% endblock %}
 
 {% block extra_js %}
@@ -654,34 +619,5 @@ $(document).ready(function() {
 });
 </script>
 
-<script>
-    // Additional JavaScript can be added here
-    // a js for a scroll to top/bottom functionalities
-    document.getElementById('scrollToTop').addEventListener('click', function() {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    
-    document.getElementById('scrollToBottom').addEventListener('click', function() {
-        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-    });
-    
-    // Disable the scroll to top/bottom buttons when the page is at the top/bottom
-    window.addEventListener('scroll', function() {
-        const scrollToTopButton = document.getElementById('scrollToTop');
-        const scrollToBottomButton = document.getElementById('scrollToBottom');
-        
-        if (window.scrollY === 0) {
-            scrollToTopButton.style.display = 'none';
-        } else {
-            scrollToTopButton.style.display = 'block';
-        }
-        
-        if (window.innerHeight + window.scrollY >= document.body.offsetHeight) {
-            scrollToBottomButton.style.display = 'none';
-        } else {
-            scrollToBottomButton.style.display = 'block';
-        }
-    })
-</script>
 {% endblock %}
 
