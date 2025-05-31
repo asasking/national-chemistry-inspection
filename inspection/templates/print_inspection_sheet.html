@@ -299,7 +299,7 @@
                         <td class="text-center">{{ forloop.counter }}</td>
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
-                        <td>{{ center.registrations__registered_candidates }}</td>
+                        <td>{{ registrations|get_item:center.id }}</td>
                         <td class="wide-cell">
                             <div class="form-field-wide">&nbsp;</div>
                         </td>
