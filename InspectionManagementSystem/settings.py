@@ -112,7 +112,7 @@ DATABASES = {
 
 # settings.py
 
-DATA_UPLOAD_MAX_NUMBER_FIELDS = 60000  # Or a higher value based on your needs
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000  # Or a higher value based on your needs
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
