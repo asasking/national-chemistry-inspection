@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 {% load inspection_tags %}
 {% load static %} 
+
+{% load inspection_tags %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -273,7 +275,7 @@
                 <thead>
                     <tr>
                         <th rowspan="2" class="text-center" style="width: 40px;">#</th>
-                        <th colspan="2" class="text-center">Exam Center Details</th>
+                        <th colspan="3" class="text-center">Exam Center Details</th>
                         <th rowspan="2" class="text-center wide-column">Inspection Room</th>
                         <th colspan="2" class="text-center">Outside Information</th>
                         <th colspan="4" class="text-center">Inside Information</th>
@@ -282,6 +284,7 @@
                     <tr>
                         <th class="text-center">Center Name</th>
                         <th class="text-center">Center Number</th>
+                        <th class="text-center">Registered</th>
                         <th class="text-center">Present</th>
                         <th class="text-center">Absent</th>
                         <th class="text-center">Scripts</th>
@@ -296,6 +299,7 @@
                         <td class="text-center">{{ forloop.counter }}</td>
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
+                        <td>{{ center.registrations__registered_candidates }}</td>
                         <td class="wide-cell">
                             <div class="form-field-wide">&nbsp;</div>
                         </td>
@@ -341,7 +345,7 @@
                 <thead>
                     <tr>
                         <th rowspan="2" class="text-center" style="width: 40px;">#</th>
-                        <th colspan="2" class="text-center">Exam Center Details</th>
+                        <th colspan="3" class="text-center">Exam Center Details</th>
                         <th rowspan="2" class="text-center wide-column">Inspection Room</th>
                         <th colspan="2" class="text-center">Outside Information</th>
                         <th colspan="4" class="text-center">Inside Information</th>
@@ -350,6 +354,7 @@
                     <tr>
                         <th class="text-center">Center Name</th>
                         <th class="text-center">Center Number</th>
+                        <th class="text-center">Registered</th>
                         <th class="text-center">Present</th>
                         <th class="text-center">Absent</th>
                         <th class="text-center">Scripts</th>
@@ -364,6 +369,7 @@
                         <td class="text-center">{{ forloop.counter }}</td>
                         <td>{{ center.name }}</td>
                         <td>{{ center.Center_number }}</td>
+                        <td>{{ registrations|get_item:center.id }}</td>
                         <td class="wide-cell">
                             <div class="form-field-wide">&nbsp;</div>
                         </td>

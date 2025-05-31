@@ -434,11 +434,23 @@ def print_inspection_sheet(request, center_id):
     # Check if subject has sessions
     subject_sessions = Session.objects.filter(subject=inspection_center.subject)
     has_sessions = subject_sessions.exists()
+    center_registrations = CenterRegistration.objects.filter(
+        center__in=exam_centers,
+        subject=inspection_center.subject,
+        exam_class=inspection_center.exam_class,
+        exam_year=inspection_center.exam_year
+    ).select_related('center')
+
+    # Create a dictionary mapping center to its registration
+    registration = {reg.center_id: reg.registered_candidates for reg in center_registrations}
+
+
 
     context = {
         'inspection_center': inspection_center,
         'exam_centers': exam_centers,
         'has_sessions': has_sessions,
+        'registrations':registration,
         'subject_sessions': subject_sessions if has_sessions else None,
     }
     
