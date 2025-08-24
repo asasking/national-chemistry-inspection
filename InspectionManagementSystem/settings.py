@@ -31,7 +31,10 @@ SCRF_TRUSTED_ORIGINS = [
     "http://*.loca.lt",
     "https://*.loca.lt",
     "https://*.ngrok-free.app",
-]  # Application definition
+    "https://*.github.dev",
+]  
+
+# Application definition
 
 INSTALLED_APPS = [
         "debug_toolbar",

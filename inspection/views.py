@@ -260,7 +260,7 @@ def handle_inspection_session(request):
     
     # Check if subject has sessions
     has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
+    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class) if has_sessions else None
 
     # Get center registrations
     center_registrations = CenterRegistration.objects.filter(
@@ -432,7 +432,7 @@ def print_inspection_sheet(request, center_id):
     ).distinct().order_by('Center_number', 'name' )
 
     # Check if subject has sessions
-    subject_sessions = Session.objects.filter(subject=inspection_center.subject)
+    subject_sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class)
     has_sessions = subject_sessions.exists()
     center_registrations = CenterRegistration.objects.filter(
         center__in=exam_centers,
