@@ -1,5 +1,5 @@
 from django.db import models
-from core.models import Subject, Center
+from core.models import Subject, Center, ExamClass
 # Create your models here.
 
 
@@ -19,6 +19,8 @@ class InspectionCenter(models.Model):
     class Meta:
         ordering = ['name', "subject"]
         unique_together = ('name', 'location', 'exam_year', 'subject', 'exam_class')
+
+
 class InspectionRoom(models.Model):
     name = models.CharField(max_length=100)
     center = models.ForeignKey(InspectionCenter, on_delete=models.CASCADE)
@@ -46,14 +48,16 @@ class InspectionRoom(models.Model):
 
 # so commented out fields shoul;d have no functions for now instead later.. worry out about these
 
+
+
 class Session(models.Model):
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE)
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=10, blank=True, null=True)  # e.g 3A
-
+    exam_class = models.ForeignKey(ExamClass, on_delete=models.CASCADE, related_name = "exam_class", blank=True, null=True)
     class Meta:
         ordering = ['name']
-        unique_together = ('subject', 'name', 'code')
+        unique_together = ('subject', 'name', 'code', 'exam_class')
         indexes = [
             models.Index(fields=['name']),
             models.Index(fields=['code'])
