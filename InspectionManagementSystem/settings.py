@@ -32,6 +32,7 @@ SCRF_TRUSTED_ORIGINS = [
     "https://*.loca.lt",
     "https://*.ngrok-free.app",
     "https://*.github.dev",
+    "https://localhost"
 ]  
 
 # Application definition
