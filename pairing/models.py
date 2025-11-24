@@ -21,6 +21,25 @@ class PairingSession(models.Model):
         on_delete=models.CASCADE,
         related_name="subjectpaired"
     )
+    subject_session = models.ForeignKey(
+        'inspection.Session',
+        on_delete=models.CASCADE,
+        related_name="pairedsession",
+        blank=True,
+        null=True
+    )
+    exam_class = models.ForeignKey(
+        ExamClass,
+        on_delete=models.CASCADE,
+        related_name= "pairedclass",
+        blank=True,
+        null=True
+    )
+    exam_year = models.PositiveIntegerField(
+        default=2025
+    )
+
+
     inspection_center = models.ForeignKey('inspection.InspectionCenter',
                                           on_delete=models.CASCADE,
                                           related_name="pairingcenter")
