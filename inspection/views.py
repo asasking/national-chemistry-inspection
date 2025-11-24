@@ -263,6 +263,8 @@ def handle_inspection_session(request):
     sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
     # pasted here for more clarification
     # , exam_class=inspection_center.exam_class
+
+    # this resolved the issue now lets focus on other issues
     # Get center registrations
     center_registrations = CenterRegistration.objects.filter(
         exam_class=inspection_center.exam_class,
