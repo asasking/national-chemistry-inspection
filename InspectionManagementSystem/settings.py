@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'core',  # Your core app    
     'inspection',  # Your inspection app
     'accounts',  # Your accounts app
+    'pairing',
     'allauth',
     'allauth.account',
     'rest_framework',

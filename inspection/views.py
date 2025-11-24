@@ -99,6 +99,7 @@ def upload_subjects_sessions(request):
         try:
             reader = csv.DictReader(file.read().decode('utf-8').splitlines())
             created_subjects = 0
+            created_exam_classes = 0
             created_sessions = 0
             errors = []
 
@@ -106,8 +107,11 @@ def upload_subjects_sessions(request):
                 subject_name = row.get('subject_name')
                 subject_code = row.get('subject_code')
                 session_name = row.get('session_name')
+                session_code = row.get('session_code')
+                exam_class_name = row.get('exam_class_name')
+                exam_code =row.get('exam_code')
 
-                if not all([subject_name, subject_code, session_name]):
+                if not all([subject_name, subject_code, session_name,session_code, exam_class_name]):
                     errors.append(f"Missing required fields in row: {row}")
                     continue
 
@@ -120,10 +124,19 @@ def upload_subjects_sessions(request):
                     if subject_created:
                         created_subjects += 1
 
+                    exam_class, exam_class_created = ExamClass.objects.get_or_create(
+                        exam_code=exam_code,
+                        defaults={'name': exam_class_name}
+                    )
+                    if exam_class_created:
+                        created_exam_classes +=1
                     # Create the session
                     session, session_created = Session.objects.get_or_create(
                         subject=subject,
-                        name=session_name
+                        name=session_name,
+                        exam_class=exam_class,
+                        session_code = session_code
+
                     )
                     if session_created:
                         created_sessions += 1
@@ -259,10 +272,11 @@ def handle_inspection_session(request):
     inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
     
     # Check if subject has sessions
-    has_sessions = Session.objects.filter(subject=inspection_center.subject).exists()
+    has_sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class).exists()
     sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
+    
     # pasted here for more clarification
-    # , exam_class=inspection_center.exam_class
+    #, 
 
     # this resolved the issue now lets focus on other issues
     # Get center registrations
