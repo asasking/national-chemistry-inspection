@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.http import JsonResponse
 # Create your views here.
 
-@require_http_methods(['GET', 'POST'])
+@require_http_methods(['GET', 'POST' ])
 def validate_pairing(request):
     if request.method == 'POST':
         center_name=request.POST.get("center_name")
