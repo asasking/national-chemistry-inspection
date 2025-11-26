@@ -345,8 +345,13 @@ background-attachment: fixed;
         <div class="col-md-10">
             <div class="form-card" data-aos="fade-up">
                 <div class="card-header-custom">
+                    {% if flow_type == 'pairing' %}
+                    <h2>Validate Pairing Center</h2>
+                    <p class="subtitle">Enter center details to proceed with the pairing session</p>
+                    {% else %}
                     <h2>Validate Inspection Center</h2>
                     <p class="subtitle">Enter center details to proceed with the inspection</p>
+                    {% endif %}
                     <div class="card-header-icon">
                         <i class="bi bi-shield-check"></i>
                     </div>
@@ -416,7 +421,12 @@ background-attachment: fixed;
 
                         <div class="text-center mt-5">
                             <button type="submit" class="btn btn-submit">
-                                <i class="bi bi-shield-check me-2"></i> Validate Center
+                                <i class="bi bi-shield-check me-2"></i> 
+                                {% if flow_type == 'pairing' %}
+                                Validate Pairing Center
+                                {% else %}
+                                Validate Inspection Center
+                                {% endif %}
                             </button>
                         </div>
                     </form>
@@ -435,6 +445,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const subjectSelect = document.getElementById('subject');
     const examYearInput = document.getElementById('exam_year');
     const subjectHelp = document.getElementById('subjectHelp');
+    const flowType = '{{ flow_type }}';
+    
+    // Determine the correct API endpoint based on flow type
+    const apiEndpoint = flowType === 'pairing' 
+        ? '/pairing/api/subjects-by-exam-class/' 
+        : '/inspection/api/subjects-by-exam-class/';
     
     // New functionality for option cards
     const examClassCards = document.querySelectorAll('.option-card');
@@ -473,7 +489,7 @@ document.addEventListener('DOMContentLoaded', function() {
         subjectHelp.innerHTML = '<span class="loader"></span> Loading subjects...';
         subjectSelect.disabled = true;
 
-        fetch(`/inspection/api/subjects-by-exam-class/?exam_class_id=${examClassId}&exam_year=${examYear}`)
+        fetch(`${apiEndpoint}?exam_class_id=${examClassId}&exam_year=${examYear}`)
             .then(response => response.json())
             .then(data => {
                 if (data.error) {

@@ -22,4 +22,5 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path( '', include('core.urls', namespace='core')),
     path('inspection/', include('inspection.urls', namespace='inspection')),
+    path('pairing/', include('pairing.urls', namespace='pairing')),
 ] + debug_toolbar_urls()

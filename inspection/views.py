@@ -6,6 +6,7 @@ import csv
 from django.views.decorators.http import require_http_methods
 from .models import InspectionCenter, InspectionRoom, Session, InspectionSession, InspectionRoomSummaries, InspectionCenterSummaries
 from core.models import Subject, ExamClass, CenterRegistration, Center
+from core.validators import validate_inspection_center_details, get_subjects_by_exam_class_data
 from django.db.models import F, CharField, Value, Count, Sum, Q
 from django.db.models.functions import Concat
 
@@ -175,58 +176,40 @@ def validate_inspection_center(request):
         subject_id = request.POST.get('subject')
 
         try:
-            # Convert to proper types
-            exam_year = int(exam_year)
-            exam_class_id = int(exam_class_id)
-            subject_id = int(subject_id)
+            # Use centralized validator
+            inspection_center = validate_inspection_center_details(
+                center_name, exam_year, exam_class_id, subject_id
+            )
+            
+            request.session['validated_inspection_center_id'] = inspection_center.id
+            messages.success(
+                request,
+                f'Details verified. Redirecting to the inspection session handling.'
+            )
+            # Redirect to the inspection session handling view
+            return redirect(reverse('inspection:handle_inspection_session'))
 
-            # Try to get the inspection center
-            inspection_center = InspectionCenter.objects.filter(
-                name=center_name,
-                exam_year=exam_year,
-                exam_class_id=exam_class_id,
-                subject_id=subject_id
-            ).first()
-            if inspection_center:
-
-                request.session['validated_inspection_center_id'] = inspection_center.id
-                messages.success(
-                    request,
-                    f'Details verified. Redirecting to the inspection session handling.'
-                )
-                # Redirect to the inspection session handling view
-                return redirect(reverse('inspection:handle_inspection_session'))
-
-
-            if not inspection_center:
-                messages.error(
-                    request, 
-                    'No inspection center found with these details. Please verify your information.'
-                )
-                return render(request, 'validate_inspection_center.html', {
-                    'exam_classes': ExamClass.objects.all(),
-                    'error': True
-                })
-
-            # Redirect to the inspection session handling page
-        except ValueError:
-            messages.error(request, 'Invalid data provided. Please check your inputs.')
+        except ValueError as e:
+            messages.error(request, str(e))
             return render(request, 'validate_inspection_center.html', {
                 'exam_classes': ExamClass.objects.all(),
-                'error': True
+                'error': True,
+                'flow_type': 'inspection'
             })
         
         except Exception as e:
             messages.error(request, f'An error occurred: {str(e)}')
             return render(request, 'validate_inspection_center.html', {
                 'exam_classes': ExamClass.objects.all(),
-                'error': True
+                'error': True,
+                'flow_type': 'inspection'
             })
 
     # GET request - show the form
     context = {
         'exam_classes': ExamClass.objects.all(),
-        'current_year': 2025  # You might want to make this dynamic
+        'current_year': 2025,
+        'flow_type': 'inspection'
     }
     return render(request, 'validate_inspection_center.html', context)
 
@@ -235,30 +218,12 @@ def get_subjects_by_exam_class(request):
     exam_class_id = request.GET.get('exam_class_id')
     exam_year = request.GET.get('exam_year', 2025)
 
-    if not exam_class_id:
-        return JsonResponse({'error': 'Exam class ID is required'}, status=400)
-
     try:
-        # Get unique subjects that have registrations for this exam class and year
-        subjects = CenterRegistration.objects.filter(
-            exam_class_id=exam_class_id,
-            exam_year=exam_year
-        ).values(
-            'subject_id',
-            'subject__name',
-            'subject__code'
-        ).distinct()  # This ensures we get unique subjects only
-
-        subject_list = [
-            {
-                'id': subject['subject_id'],
-                'name': subject['subject__name'],
-                'code': subject['subject__code']
-            }
-            for subject in subjects
-        ]
-
+        # Use centralized validator
+        subject_list = get_subjects_by_exam_class_data(exam_class_id, exam_year)
         return JsonResponse({'subjects': subject_list})
+    except ValueError as e:
+        return JsonResponse({'error': str(e)}, status=400)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=400)
 
