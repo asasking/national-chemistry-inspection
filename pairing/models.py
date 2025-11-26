@@ -51,7 +51,7 @@ class PairingSession(models.Model):
         blank=True,
         null=True
     )
-    tota_scripts = models.PositiveIntegerField(
+    total_scripts = models.PositiveIntegerField(
         blank=True,
         null=True
     )
