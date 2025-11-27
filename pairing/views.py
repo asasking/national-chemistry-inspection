@@ -1,12 +1,17 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from . models import PairingSession
+from .forms import PairingSessionFormSet
 from django.views.decorators.http import require_http_methods
 from core.models import CenterRegistration, ExamClass
 from core.validators import validate_inspection_center_details, get_subjects_by_exam_class_data
-from inspection.models import InspectionCenter
+from inspection.models import InspectionCenter, Session
 from django.contrib import messages
 from django.urls import reverse
 from django.http import JsonResponse
+from django.db import IntegrityError
+from django.db import transaction
+import json
+
 # Create your views here.
 
 @require_http_methods(['GET', 'POST'])
@@ -77,22 +82,254 @@ def get_subjects_by_exam_class(request):
         return JsonResponse({'error': str(e)}, status=400)
 
 
-# Placeholder for pairing session handling
+def create_envelopes(request):
+    """
+    AJAX endpoint to generate envelope JSON structure.
+    Called when user enters number of envelopes.
+    
+    Request payload:
+    {
+        'num_envelopes': int,
+        'inspection_center_id': int,
+        'subject_session_id': int or null,
+        'center_registration_id': int
+    }
+    
+    Response:
+    {
+        'success': bool,
+        'envelope_structure': {
+            'number_of_envelopes': int,
+            'envelopes': {
+                'envelope_1': {'inspector_initials': '', 'inspection_room': '', 'scripts': '', 'remark': ''},
+                'envelope_2': {...},
+                ...
+            }
+        },
+        'envelope_count': int
+    }
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST method required'}, status=400)
+    
+    try:
+        num_envelopes = request.POST.get('num_envelopes')
+        
+        # Validate input
+        if not num_envelopes:
+            return JsonResponse({'error': 'Number of envelopes is required'}, status=400)
+        
+        try:
+            num_envelopes = int(num_envelopes)
+            if num_envelopes <= 0:
+                return JsonResponse({'error': 'Number of envelopes must be greater than 0'}, status=400)
+        except ValueError:
+            return JsonResponse({'error': 'Number of envelopes must be an integer'}, status=400)
+        
+        # Create envelope JSON structure
+        envelope_structure = {
+            'number_of_envelopes': num_envelopes,
+            'envelopes': {}
+        }
+        
+        # Generate envelope objects
+        for i in range(1, num_envelopes + 1):
+            envelope_key = f'envelope_{i}'
+            envelope_structure['envelopes'][envelope_key] = {
+                'inspector_initials': '',
+                'inspection_room': '',
+                'scripts': '',
+                'remark': ''
+            }
+        
+        return JsonResponse({
+            'success': True,
+            'envelope_structure': envelope_structure,
+            'envelope_count': num_envelopes
+        })
+    
+    except Exception as e:
+        return JsonResponse({'error': f'Error creating envelopes: {str(e)}'}, status=500)
+
+
+@require_http_methods(['GET', 'POST'])
 def handle_pairing(request):
     """
-    Placeholder for pairing session handling.
-    Will be implemented to mirror inspection:handle_inspection_session.
+    Main pairing session entry view.
+    Handles both GET (display form) and POST (save pairing sessions).
+    
+    Workflow:
+    1. Validate session ID
+    2. Fetch InspectionCenter and related data
+    3. Check if subject has sessions
+    4. Build formset with initial data
+    5. If POST: Save pairing sessions with envelope JSON
+    6. If GET: Display pairing form
     """
     inspection_center_id = request.session.get('validated_inspection_center_id')
     if not inspection_center_id:
         messages.error(request, 'Your session for submitting data has either expired or was not started.')
         return redirect(reverse('pairing:validate_pairing'))
+
+    inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
     
-    # TODO: Implement pairing session handling similar to inspection:handle_inspection_session
-    # This should create/manage PairingSession records
+    # Check if subject has sessions
+    has_sessions = Session.objects.filter(
+        subject=inspection_center.subject, 
+        exam_class=inspection_center.exam_class
+    ).exists()
+    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
     
-    return render(request, 'pairing_session_sheet.html', {
-        'message': 'Pairing session handling - to be implemented'
-    })
+    # Get center registrations for this subject/class/year
+    center_registrations = CenterRegistration.objects.filter(
+        exam_class=inspection_center.exam_class,
+        subject=inspection_center.subject,
+        exam_year=inspection_center.exam_year
+    ).select_related('center').order_by('center__Center_number', 'center__name')
+
+    if not center_registrations.exists():
+        messages.error(request, 'No registered centers found for this exam class and subject.')
+        return redirect(reverse('pairing:validate_pairing'))
+
+    if request.method == 'POST':
+        formset = PairingSessionFormSet(request.POST, form_kwargs={
+            'inspection_center': inspection_center
+        })
+        # Prefer surfacing form-level errors to the user. If invalid, render page with errors.
+        if not formset.is_valid():
+            messages.error(request, 'There were errors in the submitted data. Please correct highlighted fields.')
+        else:
+            sessions_saved = 0
+            sessions_skipped = 0
+            sessions_errored = 0
+            error_messages = []
+
+            for form in formset:
+                # Use cleaned envelopes set by the form validators
+                parsed_envelopes = getattr(form, 'cleaned_envelopes', [])
+                num_envelopes = form.cleaned_data.get('num_envelopes')
+
+                # Skip forms with no envelope data and no num_envelopes provided
+                if not parsed_envelopes and not num_envelopes:
+                    sessions_skipped += 1
+                    continue
+
+                pairing_session = form.save(commit=False)
+                pairing_session.exam_year = inspection_center.exam_year
+                pairing_session.exam_class = inspection_center.exam_class
+                pairing_session.subject = inspection_center.subject
+                pairing_session.inspection_center = inspection_center
+
+                if form.cleaned_data.get('subject_session'):
+                    pairing_session.subject_session = form.cleaned_data['subject_session']
+
+                # Attach normalized envelope payload and computed total
+                try:
+                    # normalized payload: store envelopes as a list under key 'envelopes'
+                    payload = {'envelopes': getattr(form, 'cleaned_envelopes', [])}
+                    pairing_session.envelopes_inspected = payload
+                    pairing_session.total_scripts = form.cleaned_data.get('total_scripts', 0) or 0
+                except Exception:
+                    pairing_session.envelopes_inspected = {}
+                    pairing_session.total_scripts = 0
+
+                # Save within an atomic block per form to avoid partial writes
+                try:
+                    with transaction.atomic():
+                        pairing_session.save()
+                    sessions_saved += 1
+                except IntegrityError as e:
+                    sessions_errored += 1
+                    error_detail = 'A pairing session for the given subject/subsession at the given center already exists.'
+                    # Try to attach more context
+                    try:
+                        center_name = pairing_session.exam_center.center.name
+                    except Exception:
+                        center_name = 'N/A'
+                    error_messages.append(
+                        f"Center: {center_name}, Subject Session: {getattr(pairing_session.subject_session, 'name', 'N/A')} - {error_detail}"
+                    )
+
+            # Report results
+            if sessions_saved > 0 or sessions_errored > 0:
+                success_message = f'Successfully saved {sessions_saved} pairing sessions.'
+                if sessions_skipped > 0:
+                    success_message += f' {sessions_skipped} incomplete sessions were skipped.'
+                if sessions_errored > 0:
+                    error_message = f' {sessions_errored} existing pairing sessions were not saved.'
+                    if error_messages:
+                        error_message += " Details: " + ", ".join(error_messages)
+                    messages.warning(request, error_message)
+                messages.success(request, success_message)
+                # Remove validation guard so user must revalidate next time
+                try:
+                    del request.session['validated_inspection_center_id']
+                except KeyError:
+                    pass
+                return redirect('pairing:handle_pairing')
+            else:
+                messages.warning(
+                    request,
+                    'No pairing sessions were saved. Please fill in envelope details for at least one session.'
+                )
+
+    else:
+        # GET request - display the form
+        initial_data = []
+
+        if not has_sessions:
+            # Handle standalone subjects
+            for reg in center_registrations:
+                initial_data.append({
+                    'exam_center': reg,
+                    'subject': inspection_center.subject,
+                    'num_envelopes': None,
+                    'envelopes_inspected': None,
+                    'total_scripts': None,
+                })
+        else:
+            # Handle subjects with sessions
+            for reg in center_registrations:
+                for session in sessions:
+                    initial_data.append({
+                        'exam_center': reg,
+                        'subject': inspection_center.subject,
+                        'subject_session': session,
+                        'num_envelopes': None,
+                        'envelopes_inspected': None,
+                        'total_scripts': None,
+                    })
+
+        # Create formset with initial data
+        formset = PairingSessionFormSet(
+            queryset=PairingSession.objects.none(),
+            initial=initial_data,
+            form_kwargs={'inspection_center': inspection_center}
+        )
+        
+        formset.extra = len(initial_data)
+        formset.min_num = len(initial_data)
+        formset.max_num = len(initial_data)
+
+    # Group forms by center for session-based subjects
+    if has_sessions:
+        center_groups = {}
+        for form in formset:
+            center = form.initial.get('exam_center')
+            if center:
+                if center not in center_groups:
+                    center_groups[center] = []
+                center_groups[center].append(form)
+        formset.center_groups = center_groups
+
+    context = {
+        'inspection_center': inspection_center,
+        'formset': formset,
+        'center_registrations': center_registrations,
+        'has_sessions': has_sessions,
+        'sessions': sessions,
+    }
+    
+    return render(request, 'pairing_session_sheet.html', context)
 
 
