@@ -43,12 +43,23 @@ class PairingSessionForm(forms.ModelForm):
         inspection_center = kwargs.pop('inspection_center', None)
         super().__init__(*args, **kwargs)
         
+        # Make these fields not required since they're populated server-side
+        self.fields['inspection_center'].required = False
+        self.fields['total_scripts'].required = False
+        self.fields['exam_center'].required = False
+        self.fields['subject'].required = False
+        self.fields['exam_class'].required = False
+        self.fields['exam_year'].required = False
+        
+        print(f"[FORM INIT] Form initialized with inspection_center={inspection_center}")
+        
         if inspection_center:
             # Set instance defaults
             self.instance.exam_year = inspection_center.exam_year
             self.instance.exam_class = inspection_center.exam_class
             self.instance.subject = inspection_center.subject
             self.instance.inspection_center = inspection_center
+            print(f"[FORM INIT] Instance fields set: exam_year={inspection_center.exam_year}, exam_class={inspection_center.exam_class}, subject={inspection_center.subject}, inspection_center={inspection_center}")
 
     def clean_envelopes_inspected(self):
         """
@@ -61,11 +72,17 @@ class PairingSessionForm(forms.ModelForm):
         """
         raw = self.cleaned_data.get('envelopes_inspected')
         print(f"\n[FORM CLEAN] clean_envelopes_inspected called")
-        print(f"[FORM CLEAN] Raw value type: {type(raw)}, Length: {len(raw) if raw else 0}")
+        print(f"[FORM CLEAN] Raw value type: {type(raw)}, Value: {str(raw)[:100] if raw else 'None'}")
         
-        if not raw or raw.strip() == '{}':
-            # Treat empty or empty dict as no envelopes (form will be skipped)
+        # Handle empty values - check type first before calling strip
+        if not raw:
             print(f"[FORM CLEAN] No envelope data - returning empty list")
+            self.cleaned_envelopes = []
+            return raw
+        
+        # Check if it's a string and is empty JSON
+        if isinstance(raw, str) and raw.strip() == '{}':
+            print(f"[FORM CLEAN] Empty JSON dict string - returning empty list")
             self.cleaned_envelopes = []
             return raw
 
@@ -73,20 +90,21 @@ class PairingSessionForm(forms.ModelForm):
         if isinstance(raw, str):
             try:
                 data = json.loads(raw)
-                print(f"[FORM CLEAN] JSON parsed successfully, data keys: {data.keys()}")
+                print(f"[FORM CLEAN] JSON parsed successfully, data keys: {data.keys() if isinstance(data, dict) else 'list'}")
             except Exception as e:
                 print(f"[FORM CLEAN] ❌ JSON parse error: {str(e)}")
                 raise forms.ValidationError(f'Invalid JSON for envelopes_inspected: {str(e)}')
         else:
+            # Already a dict or list, no need to parse
             data = raw
-            print(f"[FORM CLEAN] Raw data is already dict/list")
+            print(f"[FORM CLEAN] Raw data is already {type(data).__name__}")
 
         # Accept two shapes: {'envelopes': {...}} or a list of envelopes
         envelopes = []
         if isinstance(data, dict) and 'envelopes' in data:
             # data['envelopes'] may be dict keyed by envelope_x or a list
             envs = data['envelopes']
-            print(f"[FORM CLEAN] Found 'envelopes' key, type: {type(envs)}")
+            print(f"[FORM CLEAN] Found 'envelopes' key, type: {type(envs).__name__}")
             if isinstance(envs, dict):
                 # convert dict to list preserving keys
                 for key, val in envs.items():
@@ -98,13 +116,13 @@ class PairingSessionForm(forms.ModelForm):
                 envelopes = list(envs)
                 print(f"[FORM CLEAN] Envelopes is already list, count: {len(envelopes)}")
             else:
-                print(f"[FORM CLEAN] ❌ Invalid envelopes structure")
+                print(f"[FORM CLEAN] ❌ Invalid envelopes structure, type: {type(envs).__name__}")
                 raise forms.ValidationError('Invalid envelopes structure')
         elif isinstance(data, list):
             envelopes = list(data)
             print(f"[FORM CLEAN] Data is list, count: {len(envelopes)}")
         else:
-            print(f"[FORM CLEAN] ❌ Invalid envelopes payload type: {type(data)}")
+            print(f"[FORM CLEAN] ❌ Invalid envelopes payload type: {type(data).__name__}")
             raise forms.ValidationError('Invalid envelopes payload')
 
         # If no envelopes were provided, return early (form will be skipped)
@@ -162,13 +180,20 @@ class PairingSessionForm(forms.ModelForm):
             return raw
 
         # store normalized envelopes and computed total for use in clean()/view
-        self.cleaned_envelopes = list(seen_keys)  # Store just the valid envelope keys
+        # IMPORTANT: Store the full envelope objects, not just keys
+        self.cleaned_envelopes = [env for env in envelopes if env.get('envelope_key') or env.get('envelope_no') or env.get('id') in seen_keys]
         self._computed_total_scripts = total_scripts
-        print(f"[FORM CLEAN] ✅ Validation complete: {len(seen_keys)} valid envelopes, total_scripts={total_scripts}")
+        print(f"[FORM CLEAN] ✅ Validation complete: {len(self.cleaned_envelopes)} valid envelopes with full data, total_scripts={total_scripts}")
         return raw
 
     def clean(self):
         cleaned = super().clean()
+        
+        print(f"\n[FORM CLEAN MAIN] clean() called")
+        print(f"[FORM CLEAN MAIN] cleaned_data keys: {list(cleaned.keys())}")
+        print(f"[FORM CLEAN MAIN] inspection_center from cleaned: {cleaned.get('inspection_center')}")
+        print(f"[FORM CLEAN MAIN] inspection_center from instance: {getattr(self.instance, 'inspection_center', None)}")
+        print(f"[FORM CLEAN MAIN] total_scripts (before): {cleaned.get('total_scripts')}")
 
         # Ensure num_envelopes is sensible relative to parsed envelopes
         num_envelopes = cleaned.get('num_envelopes')
@@ -183,6 +208,7 @@ class PairingSessionForm(forms.ModelForm):
                     self.add_error('num_envelopes', 'Number of envelopes must be non-negative')
             except (ValueError, TypeError):
                 self.add_error('num_envelopes', 'Invalid number of envelopes')
+        
         # If envelopes were provided, ensure counts align (len <= num_envelopes)
         if parsed and num_envelopes is not None:
             try:
@@ -191,10 +217,24 @@ class PairingSessionForm(forms.ModelForm):
             except Exception:
                 pass
 
+        # Set inspection_center from instance if not in cleaned data (server-side value)
+        if not cleaned.get('inspection_center') and hasattr(self.instance, 'inspection_center'):
+            inspection_center = self.instance.inspection_center
+            if inspection_center:
+                print(f"[FORM CLEAN MAIN] ✅ Using inspection_center from instance: {inspection_center}")
+                cleaned['inspection_center'] = inspection_center
+        
         # Attach computed total_scripts into cleaned_data for the view to use
         if hasattr(self, '_computed_total_scripts'):
             cleaned['total_scripts'] = self._computed_total_scripts
+            print(f"[FORM CLEAN MAIN] ✅ Set total_scripts from _computed_total_scripts: {self._computed_total_scripts}")
+        elif not cleaned.get('total_scripts'):
+            cleaned['total_scripts'] = 0
+            print(f"[FORM CLEAN MAIN] ℹ️ Set total_scripts to 0 (default)")
 
+        print(f"[FORM CLEAN MAIN] total_scripts (final): {cleaned.get('total_scripts')}")
+        print(f"[FORM CLEAN MAIN] inspection_center (final): {cleaned.get('inspection_center')}")
+        
         return cleaned
 
 # Formset for handling multiple pairing sessions
