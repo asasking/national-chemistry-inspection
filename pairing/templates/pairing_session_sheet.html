@@ -425,14 +425,62 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Form submission
     form.addEventListener('submit', function(e) {
-        // Collect all envelope JSON data and populate form fields
-        const envelopesData = document.querySelectorAll('.envelopes-data');
+        console.log("[FORM SUBMIT] Form submission started");
+        console.log("[FORM SUBMIT] Copying envelope JSON to form fields...");
         
-        envelopesData.forEach(field => {
+        // Copy envelope JSON data from custom hidden fields to the actual form fields
+        const envelopesData = document.querySelectorAll('.envelopes-data');
+        console.log(`[FORM SUBMIT] Found ${envelopesData.length} envelope data fields`);
+        
+        envelopesData.forEach((field, idx) => {
             if (field.value) {
-                // This will be submitted with the form
+                console.log(`[FORM SUBMIT] Processing envelope field ${idx}: ${field.id}`);
+                console.log(`[FORM SUBMIT] Envelope JSON length: ${field.value.length} chars`);
+                
+                // Extract the ID pattern from the custom field name/id
+                const fieldId = field.id;
+                
+                // For non-session forms: envelopes_json_{{ forloop.counter }}
+                // For session forms: envelopes_json_{{ center.id }}_{{ session.id }}
+                
+                // Find the corresponding formset field
+                // The form fields are named like: form-0-envelopes_inspected, form-1-envelopes_inspected, etc.
+                
+                // Try to match by looking for the form that should contain this envelope data
+                const formIndex = fieldId.match(/envelopes_json_(\d+)(?:_|$)/);
+                console.log(`[FORM SUBMIT] Field ${fieldId} matched form index: ${formIndex ? formIndex[1] : 'none'}`);
+                
+                if (formIndex && formIndex[1]) {
+                    const idx = parseInt(formIndex[1]) - 1; // Convert 1-based to 0-based
+                    const envelopesField = document.querySelector(`input[name="form-${idx}-envelopes_inspected"]`);
+                    const numEnvelopesField = document.querySelector(`input[name="form-${idx}-num_envelopes"]`);
+                    
+                    console.log(`[FORM SUBMIT] Form index ${idx}: Found envelopes field? ${!!envelopesField}, num_envelopes field? ${!!numEnvelopesField}`);
+                    
+                    if (envelopesField) {
+                        envelopesField.value = field.value;
+                        console.log(`[FORM SUBMIT] Form ${idx}: ✅ Copied envelope JSON (${field.value.length} chars)`);
+                    }
+                    
+                    // Also populate num_envelopes from the JSON structure
+                    if (numEnvelopesField && field.value) {
+                        try {
+                            const envelopeData = JSON.parse(field.value);
+                            if (envelopeData.number_of_envelopes) {
+                                numEnvelopesField.value = envelopeData.number_of_envelopes;
+                                console.log(`[FORM SUBMIT] Form ${idx}: ✅ Set num_envelopes to ${envelopeData.number_of_envelopes}`);
+                            }
+                        } catch (e) {
+                            console.error(`[FORM SUBMIT] Error parsing envelope JSON:`, e);
+                        }
+                    }
+                }
+            } else {
+                console.log(`[FORM SUBMIT] Field ${idx} (${field.id}): Empty - skipping`);
             }
         });
+        
+        console.log("[FORM SUBMIT] All envelope data copied, form ready to submit");
     });
 
     // Submit button handling

@@ -222,33 +222,94 @@ def handle_pairing(request):
         return redirect(reverse('pairing:validate_pairing'))
 
     if request.method == 'POST':
+        print("\n" + "="*80)
+        print("[PAIRING POST] Form submission received")
+        print(f"[PAIRING POST] Request POST data keys: {list(request.POST.keys())}")
+        print(f"[PAIRING POST] Inspection center ID: {inspection_center.id}")
+        
         formset = PairingSessionFormSet(request.POST, form_kwargs={
             'inspection_center': inspection_center
-        })
+        }, queryset=PairingSession.objects.none())
+        
+        print(f"[PAIRING POST] Formset created with {len(formset)} forms")
+        
         # Prefer surfacing form-level errors to the user. If invalid, render page with errors.
         if not formset.is_valid():
+            print("\n[PAIRING POST] ❌ FORMSET VALIDATION FAILED")
+            print(f"[PAIRING POST] Formset errors: {formset.errors}")
+            print(f"[PAIRING POST] Non-form errors: {formset.non_form_errors()}")
+            print(f"[PAIRING POST] Total forms in formset: {len(formset.forms)}")
+            
+            for idx, form in enumerate(formset.forms):
+                print(f"\n[PAIRING POST] --- Form {idx} ---")
+                print(f"[PAIRING POST] Form.is_bound: {form.is_bound}")
+                print(f"[PAIRING POST] Form.is_valid(): {form.is_valid()}")
+                if form.errors:
+                    print(f"[PAIRING POST] Form errors: {form.errors}")
+                if form.cleaned_data:
+                    env_data = form.cleaned_data.get('envelopes_inspected')
+                    env_preview = str(env_data)[:100] if env_data else 'None'
+                    print(f"[PAIRING POST] envelopes_inspected: {env_preview}...")
+                    print(f"[PAIRING POST] num_envelopes: {form.cleaned_data.get('num_envelopes')}")
+            
+            # Log form errors for debugging
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Formset errors: {formset.errors}")
+            logger.error(f"Formset non-form errors: {formset.non_form_errors()}")
+            
+            # Instead of just showing a generic error, show specific field errors in the formset
             messages.error(request, 'There were errors in the submitted data. Please correct highlighted fields.')
+            # Re-render with the formset that has errors
+            # Group forms by center for session-based subjects
+            if has_sessions:
+                center_groups = {}
+                for form in formset:
+                    center = form.initial.get('exam_center')
+                    if center:
+                        if center not in center_groups:
+                            center_groups[center] = []
+                        center_groups[center].append(form)
+                formset.center_groups = center_groups
+
+            context = {
+                'inspection_center': inspection_center,
+                'formset': formset,
+                'center_registrations': center_registrations,
+                'has_sessions': has_sessions,
+                'sessions': sessions,
+            }
+            return render(request, 'pairing_session_sheet.html', context)
         else:
+            print("\n[PAIRING POST] ✅ FORMSET VALIDATION PASSED")
             sessions_saved = 0
             sessions_skipped = 0
             sessions_errored = 0
             error_messages = []
 
-            for form in formset:
+            for form_idx, form in enumerate(formset):
+                print(f"\n[PAIRING POST] Processing form {form_idx}...")
                 # Use cleaned envelopes set by the form validators
                 parsed_envelopes = getattr(form, 'cleaned_envelopes', [])
                 num_envelopes = form.cleaned_data.get('num_envelopes')
+                exam_center = form.cleaned_data.get('exam_center')
+                
+                print(f"[PAIRING POST] Form {form_idx}: exam_center={exam_center}, num_envelopes={num_envelopes}")
+                print(f"[PAIRING POST] Form {form_idx}: parsed_envelopes count={len(parsed_envelopes)}")
 
                 # Skip forms with no envelope data and no num_envelopes provided
                 if not parsed_envelopes and not num_envelopes:
+                    print(f"[PAIRING POST] Form {form_idx}: ⏭️ SKIPPED (no envelope data or num_envelopes)")
                     sessions_skipped += 1
                     continue
 
+                print(f"[PAIRING POST] Form {form_idx}: Creating pairing_session object...")
                 pairing_session = form.save(commit=False)
                 pairing_session.exam_year = inspection_center.exam_year
                 pairing_session.exam_class = inspection_center.exam_class
                 pairing_session.subject = inspection_center.subject
                 pairing_session.inspection_center = inspection_center
+                print(f"[PAIRING POST] Form {form_idx}: exam_year={pairing_session.exam_year}, exam_class={pairing_session.exam_class}")
                 
 
                 if form.cleaned_data.get('subject_session'):
@@ -260,16 +321,21 @@ def handle_pairing(request):
                     payload = {'envelopes': getattr(form, 'cleaned_envelopes', [])}
                     pairing_session.envelopes_inspected = payload
                     pairing_session.total_scripts = form.cleaned_data.get('total_scripts', 0) or 0
-                except Exception:
+                    print(f"[PAIRING POST] Form {form_idx}: Payload with {len(payload.get('envelopes', []))} envelopes, total_scripts={pairing_session.total_scripts}")
+                except Exception as e:
+                    print(f"[PAIRING POST] Form {form_idx}: ❌ Error setting payload: {str(e)}")
                     pairing_session.envelopes_inspected = {}
                     pairing_session.total_scripts = 0
 
                 # Save within an atomic block per form to avoid partial writes
                 try:
+                    print(f"[PAIRING POST] Form {form_idx}: Saving to database...")
                     with transaction.atomic():
                         pairing_session.save()
+                    print(f"[PAIRING POST] Form {form_idx}: ✅ SAVED (ID: {pairing_session.id})")
                     sessions_saved += 1
                 except IntegrityError as e:
+                    print(f"[PAIRING POST] Form {form_idx}: ❌ IntegrityError - {str(e)}")
                     sessions_errored += 1
                     error_detail = 'A pairing session for the given subject/subsession at the given center already exists.'
                     # Try to attach more context
@@ -282,6 +348,12 @@ def handle_pairing(request):
                     )
 
             # Report results
+            print(f"\n[PAIRING POST] ===== SUBMISSION SUMMARY =====")
+            print(f"[PAIRING POST] Sessions Saved: {sessions_saved}")
+            print(f"[PAIRING POST] Sessions Skipped: {sessions_skipped}")
+            print(f"[PAIRING POST] Sessions Errored: {sessions_errored}")
+            print(f"[PAIRING POST] ============================\n")
+            
             if sessions_saved > 0 or sessions_errored > 0:
                 success_message = f'Successfully saved {sessions_saved} pairing sessions.'
                 if sessions_skipped > 0:
