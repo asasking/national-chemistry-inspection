@@ -329,11 +329,11 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="row g-2">
                 <div class="col-md-3">
                     <label class="form-label">Inspection Room</label>
-                    <input type="text" 
-                           class="form-control envelope-room" 
-                           placeholder="Room (e.g., Room A)"
-                           data-envelope-num="${envelopeNum}"
-                           data-json-field="${jsonFieldId}">
+                    <select class="form-control envelope-room" 
+                            data-envelope-num="${envelopeNum}"
+                            data-json-field="${jsonFieldId}">
+                        <option value="">-- Select Room --</option>
+                    </select>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Scripts</label>
@@ -365,6 +365,23 @@ document.addEventListener('DOMContentLoaded', function() {
         
         container.appendChild(row);
         
+        // Fetch and populate inspection rooms for the select
+        const inspectionCenterId = document.querySelector('input[name="inspection_center"]')?.value || '{{ inspection_center.id }}';
+        fetch(`{% url "pairing:inspection_rooms" %}?inspection_center_id=${inspectionCenterId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.rooms) {
+                    const select = row.querySelector('.envelope-room');
+                    data.rooms.forEach(room => {
+                        const option = document.createElement('option');
+                        option.value = room.id;
+                        option.textContent = room.name;
+                        select.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => console.error('Error fetching rooms:', error));
+        
         // Add event listeners to update JSON on input change
         row.querySelectorAll('.envelope-room, .envelope-scripts, .envelope-initials, .envelope-remark').forEach(input => {
             input.addEventListener('change', updateEnvelopeJSON);
@@ -389,11 +406,14 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Get the envelope row
         const row = input.closest('.envelope-row');
+        const roomSelect = row.querySelector('.envelope-room');
+        const roomName = roomSelect.options[roomSelect.selectedIndex]?.text || '';
         
         // Update envelope data
         const envelopeKey = `envelope_${envelopeNum}`;
         envelopeStructure.envelopes[envelopeKey] = {
-            'inspection_room': row.querySelector('.envelope-room').value,
+            'inspection_room': roomName,  // Store room name for display
+            'inspection_room_id': roomSelect.value,  // Store room id for reference
             'scripts': row.querySelector('.envelope-scripts').value || '',
             'inspector_initials': row.querySelector('.envelope-initials').value,
             'remark': row.querySelector('.envelope-remark').value

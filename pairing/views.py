@@ -82,6 +82,36 @@ def get_subjects_by_exam_class(request):
         return JsonResponse({'error': str(e)}, status=400)
 
 
+def get_inspection_rooms(request):
+    """
+    Fetches inspection rooms for a given inspection center.
+    Used to populate the room dropdown in envelope row creation.
+    
+    Request params:
+    - inspection_center_id: int
+    
+    Response:
+    {
+        'rooms': [
+            {'id': int, 'name': str},
+            ...
+        ]
+    }
+    """
+    inspection_center_id = request.GET.get('inspection_center_id')
+    
+    if not inspection_center_id:
+        return JsonResponse({'error': 'inspection_center_id is required'}, status=400)
+    
+    try:
+        inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+        rooms = inspection_center.inspectionroom_set.all().values('id', 'name')
+        rooms_list = [{'id': room['id'], 'name': room['name']} for room in rooms]
+        return JsonResponse({'rooms': rooms_list})
+    except Exception as e:
+        return JsonResponse({'error': f'Error fetching rooms: {str(e)}'}, status=500)
+
+
 def create_envelopes(request):
     """
     AJAX endpoint to generate envelope JSON structure.
