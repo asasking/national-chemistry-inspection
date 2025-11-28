@@ -1,6 +1,6 @@
 from django.db import models
 from core.models import ExamClass, Center, Subject, CenterRegistration
-
+from django.db.models import Q
 
 # commented to  avoid possibility of circular imports
 #from inspection.models import Session, InspectionCenter, InspectionRoom
@@ -52,8 +52,7 @@ class PairingSession(models.Model):
         null=True
     )
     total_scripts = models.PositiveIntegerField(
-        blank=True,
-        null=True
+        default=0
     )
     first_paired_at = models.DateTimeField(
         auto_now_add=True
@@ -64,7 +63,27 @@ class PairingSession(models.Model):
 
 
     def __str__(self):
-        return "pairing for "+ self.subject + " - " + self.exam_center
+        return f'pairing for {self.subject} - {self.exam_center}'
+    
+    class Meta:
+        verbose_name = "pairing session"
+        verbose_name_plural = "pairing sessions"
+
+        constraints = [
+            # Case 1: subject_session IS NULL
+            models.UniqueConstraint(
+                fields=["exam_center", "subject", "exam_class", "exam_year"],
+                condition=Q(subject_session__isnull=True),
+                name="unique_pairing_without_session"
+            ),
+            # Case 2: subject_session IS NOT NULL
+            models.UniqueConstraint(
+                fields=["exam_center", "subject", "subject_session", "exam_class", "exam_year"],
+                condition=Q(subject_session__isnull=False),
+                name="unique_pairing_with_session"
+            ),
+        ]
+        
     # inspection center details
 
     

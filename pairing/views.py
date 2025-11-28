@@ -178,7 +178,7 @@ def handle_pairing(request):
         subject=inspection_center.subject, 
         exam_class=inspection_center.exam_class
     ).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
+    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class) if has_sessions else None
     
     # Get center registrations for this subject/class/year
     center_registrations = CenterRegistration.objects.filter(
@@ -219,6 +219,7 @@ def handle_pairing(request):
                 pairing_session.exam_class = inspection_center.exam_class
                 pairing_session.subject = inspection_center.subject
                 pairing_session.inspection_center = inspection_center
+                
 
                 if form.cleaned_data.get('subject_session'):
                     pairing_session.subject_session = form.cleaned_data['subject_session']
