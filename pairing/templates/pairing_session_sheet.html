@@ -87,14 +87,22 @@
                             <tr>
                                 <td class="text-center">{{ forloop.counter }}</td>
                                 <td>
-                                    {% with center=form.initial.exam_center|default:form.exam_center.value %}
-                                    {{ center.name }}
-                                    {% endwith %}
+                                    {% if form.initial.exam_center and form.initial.exam_center.center %}
+                                        {{ form.initial.exam_center.center.name }}
+                                    {% elif form.initial.exam_center and form.initial.exam_center.name %}
+                                        {{ form.initial.exam_center.name }}
+                                    {% else %}
+                                        {{ form.exam_center.value }}
+                                    {% endif %}
                                 </td>
                                 <td>
-                                   {% with center=form.initial.exam_center|default:form.exam_center.value %}
-                                    {{ center.Center_number }}
-                                    {% endwith %}
+                                    {% if form.initial.exam_center and form.initial.exam_center.center %}
+                                        {{ form.initial.exam_center.center.Center_number }}
+                                    {% elif form.initial.exam_center and form.initial.exam_center.Center_number %}
+                                        {{ form.initial.exam_center.Center_number }}
+                                    {% else %}
+                                        {{ form.exam_center.value }}
+                                    {% endif %}
                                 </td>
                                 <td style="min-width: 220px;">
                                     <div class="input-group" style="max-width: 250px;">
@@ -128,8 +136,23 @@
                             {% for center, forms in formset.center_groups.items %}
                             <tr class="center-row">
                                 <td class="text-center">{{ forloop.counter }}</td>
-                                <td>{{ center.Center_number }}</td>
-                                <td>{{ center.name }}</td>
+                                <td>
+                                    {% if center and center.center %}
+                                        {{ center.center.Center_number }}
+                                    {% elif center and center.Center_number %}
+                                        {{ center.Center_number }}
+                                    {% else %}
+                                        {{ center }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if center and center.center %}
+                                        {{ center.center.name }}
+                                    {% elif center and center.name %}
+                                        {{ center.name }}
+                                    {% else %}
+                                        {{ center }}
+                                    {% endif %}
                                 
                                 <td colspan="2">
                                     <div class="sessions-list d-flex flex-wrap gap-2">
@@ -137,10 +160,10 @@
                                                 <button type="button" 
                                                         class="session-toggle btn btn-outline-primary btn-sm" 
                                                         data-center="{{ center.id }}" 
-                                                        data-session="{{ form.initial.subject_session }}">
-                                                    {{ form.initial.subject_session|get_session_name }}
+                                                        data-session-id="{{ form.initial.subject_session.id }}">
+                                                    {{ form.initial.subject_session.id|get_session_name }}
                                                     <span class="session-status badge bg-danger" 
-                                                          id="status-{{ center.id }}-{{ form.initial.subject_session }}">
+                                                          id="status-{{ center.id }}-{{ form.initial.subject_session.id }}">
                                                         Pending
                                                     </span>
                                                 </button>
@@ -148,9 +171,9 @@
                                     </div>
                                         <!-- expandable session details -->
                                     {% for form in forms %}
-                                    <div class="session-details d-none mt-3" id="session-{{ center.id }}-{{ form.initial.subject_session }}">
+                                    <div class="session-details d-none mt-3" id="session-{{ center.id }}-{{ form.initial.subject_session.id }}">
                                         <div class="session-form p-3 bg-light">
-                                            <h5 class="mb-3">Session: {{ form.initial.subject_session|get_session_name }}</h5>
+                                            <h5 class="mb-3">Session: {{ form.initial.subject_session.id|get_session_name }}</h5>
                                             <div class="row g-3">
                                                 <div class="col-md-3">
                                                     <label class="form-label">Number of Envelopes</label>
