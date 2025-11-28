@@ -317,13 +317,34 @@ def handle_pairing(request):
 
                 # Attach normalized envelope payload and computed total
                 try:
-                    # normalized payload: store envelopes as a list under key 'envelopes'
-                    payload = {'envelopes': getattr(form, 'cleaned_envelopes', [])}
+                    # Get the cleaned envelopes from the form - these should include full details
+                    envelopes_list = getattr(form, 'cleaned_envelopes', [])
+                    
+                    # If envelopes_list contains full envelope dicts, use them directly
+                    # Otherwise, they might be keys - in that case, parse from cleaned_data
+                    if envelopes_list and isinstance(envelopes_list[0], dict):
+                        envelope_data = envelopes_list
+                    else:
+                        # Fall back to parsing from the raw envelopes_inspected data
+                        raw_envelopes = form.cleaned_data.get('envelopes_inspected')
+                        if isinstance(raw_envelopes, dict) and 'envelopes' in raw_envelopes:
+                            envelope_data = list(raw_envelopes['envelopes'].values()) if isinstance(raw_envelopes['envelopes'], dict) else raw_envelopes['envelopes']
+                        else:
+                            envelope_data = []
+                    
+                    # Store the full payload with all envelope details
+                    payload = {'envelopes': envelope_data}
                     pairing_session.envelopes_inspected = payload
                     pairing_session.total_scripts = form.cleaned_data.get('total_scripts', 0) or 0
-                    print(f"[PAIRING POST] Form {form_idx}: Payload with {len(payload.get('envelopes', []))} envelopes, total_scripts={pairing_session.total_scripts}")
+                    
+                    print(f"[PAIRING POST] Form {form_idx}: Payload stored with {len(payload.get('envelopes', []))} envelopes")
+                    if envelope_data:
+                        print(f"[PAIRING POST] Form {form_idx}: First envelope sample: {str(envelope_data[0])[:100]}...")
+                    print(f"[PAIRING POST] Form {form_idx}: total_scripts={pairing_session.total_scripts}")
                 except Exception as e:
                     print(f"[PAIRING POST] Form {form_idx}: ❌ Error setting payload: {str(e)}")
+                    import traceback
+                    traceback.print_exc()
                     pairing_session.envelopes_inspected = {}
                     pairing_session.total_scripts = 0
 
