@@ -226,6 +226,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Get CSRF token
     function getCookie(name) {
+        // ... (CSRF token function) ...
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {
             const cookies = document.cookie.split(';');
@@ -252,6 +253,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     function handleEnvelopeCreation(triggerElement) {
+        // ... (handleEnvelopeCreation function logic) ...
         const numEnvelopes = triggerElement.value;
         
         if (!numEnvelopes || parseInt(numEnvelopes) <= 0) {
@@ -275,7 +277,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const spinner = triggerElement.parentElement.querySelector('.loading-spinner');
         
         // Show spinner
-        spinner.style.display = 'block';
+        // NOTE: In the 'has_sessions' block, the spinner element seems to be missing 
+        // next to the input, but we'll try to find it relative to the input.
+        if (spinner) {
+             spinner.style.display = 'block';
+        }
         
         // AJAX request to create envelope structure
         fetch('{% url "pairing:create_envelopes" %}', {
@@ -288,7 +294,9 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(response => response.json())
         .then(data => {
-            spinner.style.display = 'none';
+            if (spinner) {
+                spinner.style.display = 'none';
+            }
             
             if (data.success) {
                 // Clear existing envelope rows
@@ -312,12 +320,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
         .catch(error => {
-            spinner.style.display = 'none';
+            if (spinner) {
+                spinner.style.display = 'none';
+            }
             alert('Error: ' + error);
         });
     }
 
     function createEnvelopeRow(container, envelopeNum, totalEnvelopes, triggerElement) {
+        // ... (createEnvelopeRow function logic - unchanged) ...
         const row = document.createElement('div');
         row.className = 'envelope-row';
         
@@ -338,27 +349,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="col-md-2">
                     <label class="form-label">Scripts</label>
                     <input type="number" 
-                           class="form-control envelope-scripts" 
-                           placeholder="0"
-                           min="0"
-                           data-envelope-num="${envelopeNum}"
-                           data-json-field="${jsonFieldId}">
+                            class="form-control envelope-scripts" 
+                            placeholder="0"
+                            min="0"
+                            data-envelope-num="${envelopeNum}"
+                            data-json-field="${jsonFieldId}">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Inspector Initials</label>
                     <input type="text" 
-                           class="form-control envelope-initials" 
-                           placeholder="e.g., JK"
-                           data-envelope-num="${envelopeNum}"
-                           data-json-field="${jsonFieldId}">
+                            class="form-control envelope-initials" 
+                            placeholder="e.g., JK"
+                            data-envelope-num="${envelopeNum}"
+                            data-json-field="${jsonFieldId}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Remark</label>
                     <input type="text" 
-                           class="form-control envelope-remark" 
-                           placeholder="Optional remark"
-                           data-envelope-num="${envelopeNum}"
-                           data-json-field="${jsonFieldId}">
+                            class="form-control envelope-remark" 
+                            placeholder="Optional remark"
+                            data-envelope-num="${envelopeNum}"
+                            data-json-field="${jsonFieldId}">
                 </div>
             </div>
         `;
@@ -390,6 +401,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function updateEnvelopeJSON(event) {
+        // ... (updateEnvelopeJSON function logic - unchanged) ...
         const input = event.target;
         const envelopeNum = input.dataset.envelopeNum;
         const jsonFieldId = input.dataset.jsonField;
@@ -425,6 +437,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Form submission
     form.addEventListener('submit', function(e) {
+        // ... (Form submission logic - unchanged) ...
         console.log("[FORM SUBMIT] Form submission started");
         console.log("[FORM SUBMIT] Copying envelope JSON to form fields...");
         
@@ -442,9 +455,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 // For non-session forms: envelopes_json_{{ forloop.counter }}
                 // For session forms: envelopes_json_{{ center.id }}_{{ session.id }}
-                
-                // Find the corresponding formset field
-                // The form fields are named like: form-0-envelopes_inspected, form-1-envelopes_inspected, etc.
                 
                 // Try to match by looking for the form that should contain this envelope data
                 const formIndex = fieldId.match(/envelopes_json_(\d+)(?:_|$)/);
@@ -483,6 +493,29 @@ document.addEventListener('DOMContentLoaded', function() {
         console.log("[FORM SUBMIT] All envelope data copied, form ready to submit");
     });
 
+    // --- NEW LOGIC TO TOGGLE SESSION DETAILS ---
+    const sessionToggles = document.querySelectorAll('.session-toggle');
+    
+    sessionToggles.forEach(button => {
+        button.addEventListener('click', function() {
+            const centerId = this.dataset.center;
+            const sessionId = this.dataset.sessionId;
+            
+            // The target ID format is: id="session-{{ center.id }}-{{ form.initial.subject_session.id }}"
+            const targetId = `session-${centerId}-${sessionId}`;
+            const sessionDetail = document.getElementById(targetId);
+            
+            if (sessionDetail) {
+                // Toggle the Bootstrap 'd-none' class to show/hide the details
+                sessionDetail.classList.toggle('d-none');
+                
+                // Optional: Toggle the 'active' class for visual feedback on the button
+                this.classList.toggle('active');
+            }
+        });
+    });
+    // --------------------------------------------
+
     // Submit button handling
     const submitButton = document.getElementById('submitButton');
     const buttonText = submitButton.querySelector('.button-text');
@@ -496,3 +529,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 {% endblock %}
+
+
+
+
