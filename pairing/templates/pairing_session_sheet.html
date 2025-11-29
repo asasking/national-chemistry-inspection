@@ -301,6 +301,21 @@ document.addEventListener('DOMContentLoaded', function() {
         // 2. Query for the spinner within that group (if the group exists)
         const spinner = inputGroup ? inputGroup.querySelector('.loading-spinner') : null;
         
+
+        // by claude to try to resolve the error
+
+        // 3. Fallback: Try to find by ID pattern if spinner not found
+        if (!spinner) {
+            let spinnerId;
+            if (sessionId) {
+                spinnerId = `spinner-${centerId}-${sessionId}`;
+            } else {
+                spinnerId = `spinner-${formId}`;
+            }
+            spinner = document.getElementById(spinnerId);
+        }
+        // end of claude's addition
+
         // Show spinner ONLY IF IT IS FOUND
         if (spinner) {
             spinner.style.display = 'block';
@@ -337,9 +352,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     createEnvelopeRow(container, envelopeNum, envelopeCount, triggerElement);
                 });
                 
-                // Store envelope structure in hidden field
+                // Store envelope structure in hidden field, corrections from claude ai
                 const hiddenFieldId = containerId.replace('envelopes-', 'envelopes_json_');
-                document.getElementById(hiddenFieldId).value = JSON.stringify(envelopeStructure);
+            const hiddenField = document.getElementById(hiddenFieldId);
+            if (hiddenField) {
+                hiddenField.value = JSON.stringify(envelopeStructure);
+            } else {
+                console.error('Hidden field not found:', hiddenFieldId);
+            }
+
+            // end of claude's correction
+
+
             } else {
                 alert('Error creating envelopes: ' + data.error);
             }
