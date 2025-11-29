@@ -175,10 +175,26 @@
                                         <div class="session-form p-3 bg-light">
                                             <h5 class="mb-3">Session: {{ form.initial.subject_session.id|get_session_name }}</h5>
                                             <div class="row g-3">
-                                                <div class="col-md-3">
+                                                
+                                                <!--here is the orrection for that js error-->
+                                                <div class="col-md-4">
                                                     <label class="form-label">Number of Envelopes</label>
-                                                    <input type="number" class="form-control envelope-trigger" min="1" data-form-id="{{ forloop.parentloop.counter }}" data-center-id="{{ center.id }}" data-session-id="{{ form.initial.subject_session.id }}" data-center-reg-id="{{ form.initial.exam_center.id }}">
+                                                    <div class="input-group"> 
+                                                        <input type="number" 
+                                                            class="form-control envelope-trigger" 
+                                                            min="1" 
+                                                            placeholder="Enter number"
+                                                            data-form-id="{{ forloop.parentloop.counter }}" 
+                                                            data-center-id="{{ center.id }}" 
+                                                            data-session-id="{{ form.initial.subject_session.id }}" 
+                                                            data-center-reg-id="{{ form.initial.exam_center.id }}">
+                                                        <span class="loading-spinner" id="spinner-{{ center.id }}-{{ form.initial.subject_session.id }}">
+                                                            <span class="loader"></span>
+                                                        </span>
+                                                    </div>
                                                 </div>
+                                                <!--end of corrections suggested by gemini-->
+
                                                 <div class="col-12">
                                                     <div id="envelopes-{{ center.id }}-{{ form.initial.subject_session.id }}" class="envelope-rows"></div>
                                                     <input type="hidden" name="envelopes_json_{{ center.id }}_{{ form.initial.subject_session.id }}" class="envelopes-data" id="envelopes_json_{{ center.id }}_{{ form.initial.subject_session.id }}">
@@ -241,6 +257,8 @@ document.addEventListener('DOMContentLoaded', function() {
         return cookieValue;
     }
 
+
+
     // Handle envelope trigger (number input)
     envelopeTriggers.forEach(trigger => {
         trigger.addEventListener('blur', function() {
@@ -274,15 +292,22 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         const container = document.getElementById(containerId);
-        const spinner = triggerElement.parentElement.querySelector('.loading-spinner');
+
+        // === START FIX: Robust Spinner Lookup === by gemini
+
+        // 1. Find the closest parent that wraps the input and spinner (the .input-group)
+        const inputGroup = triggerElement.closest('.input-group');
         
-        // Show spinner
-        // NOTE: In the 'has_sessions' block, the spinner element seems to be missing 
-        // next to the input, but we'll try to find it relative to the input.
+        // 2. Query for the spinner within that group (if the group exists)
+        const spinner = inputGroup ? inputGroup.querySelector('.loading-spinner') : null;
+        
+        // Show spinner ONLY IF IT IS FOUND
         if (spinner) {
-             spinner.style.display = 'block';
+            spinner.style.display = 'block';
         }
-        
+        // === END FIX ===
+
+
         // AJAX request to create envelope structure
         fetch('{% url "pairing:create_envelopes" %}', {
             method: 'POST',
