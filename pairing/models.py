@@ -83,7 +83,10 @@ class PairingSession(models.Model):
                 name="unique_pairing_with_session"
             ),
         ]
-        
+        indexes = [
+        models.Index(fields=["exam_center", "exam_year"]),
+        models.Index(fields=["subject", "exam_class"]),
+    ]
     # inspection center details
 
     

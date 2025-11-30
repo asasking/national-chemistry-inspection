@@ -182,6 +182,7 @@ def create_envelopes(request):
         return JsonResponse({'error': f'Error creating envelopes: {str(e)}'}, status=500)
 
 
+
 @require_http_methods(['GET', 'POST'])
 def handle_pairing(request):
     """
@@ -456,4 +457,88 @@ def handle_pairing(request):
     
     return render(request, 'pairing_session_sheet.html', context)
 
+
+@require_http_methods(['GET', 'POST'])
+def create_or_update_pairing_session(request):
+    """
+    AJAX endpoint to create or update a PairingSession.
+    Handles subjects with and without subject_session.
+    """
+
+    if request.method == "GET":
+        session_id = request.GET.get("session_id")
+        pairing_session = get_object_or_404(PairingSession, id=session_id)
+        return JsonResponse({
+            "id": pairing_session.id,
+            "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
+            "num_envelopes": pairing_session.num_envelopes,
+            "exam_center": pairing_session.exam_center.id,
+            "subject": pairing_session.subject.id,
+            "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
+            "exam_class": pairing_session.exam_class.id if pairing_session.exam_class else None,
+            "exam_year": pairing_session.exam_year,
+        })
+
+    # POST: create or update
+    inspection_center_id = request.POST.get("inspection_center_id")
+    exam_center_id = request.POST.get("center_registration_id")
+    subject_id = request.POST.get("subject_id")
+    exam_class_id = request.POST.get("exam_class_id")
+    subject_session_id = request.POST.get("subject_session_id")  # optional
+    num_envelopes = request.POST.get("num_envelopes")
+    envelopes_json = request.POST.get("envelopes")
+
+    if not num_envelopes:
+        return JsonResponse({"error": "Number of envelopes is required"}, status=400)
+
+    # Resolve foreign keys
+    exam_center = get_object_or_404(CenterRegistration, id=exam_center_id)
+    subject = get_object_or_404(Subject, id=subject_id)
+    inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+    exam_class = ExamClass.objects.filter(id=exam_class_id).first()
+    subject_session = None
+    if subject_session_id:
+        subject_session = Session.objects.filter(id=subject_session_id).first()
+
+    # Case 1: subject_session is NULL
+    if not subject_session:
+        pairing_session, created = PairingSession.objects.get_or_create(
+            exam_center=exam_center,
+            subject=subject,
+            exam_class=exam_class,
+            exam_year=inspection_center.exam_year,
+            inspection_center=inspection_center,
+            defaults={"num_envelopes": num_envelopes}
+        )
+    else:
+        # Case 2: subject_session is NOT NULL
+        pairing_session, created = PairingSession.objects.get_or_create(
+            exam_center=exam_center,
+            subject=subject,
+            subject_session=subject_session,
+            exam_class=exam_class,
+            exam_year=inspection_center.exam_year,
+            inspection_center=inspection_center,
+            defaults={"num_envelopes": num_envelopes}
+        )
+
+    # Update envelopes state
+    if envelopes_json:
+        try:
+            envelopes_data = json.loads(envelopes_json)
+            pairing_session.envelopes_inspected = {"envelopes": envelopes_data}
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid envelopes JSON"}, status=400)
+
+    pairing_session.num_envelopes = num_envelopes
+    pairing_session.save()
+
+    return JsonResponse({
+        "success": True,
+        "created": created,
+        "pairing_session_id": pairing_session.id,
+        "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
+        "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
+        "num_envelopes": pairing_session.num_envelopes,
+    })
 
