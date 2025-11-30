@@ -272,6 +272,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+
+
+
+
+
     function handleEnvelopeCreation(triggerElement) {
         // ... (handleEnvelopeCreation function logic) ...
         const numEnvelopes = triggerElement.value;
@@ -294,6 +299,18 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         const container = document.getElementById(containerId);
+
+        // 2. Determine Hidden Field ID (Critical Fix: Use underscores to match Django)
+        let hiddenFieldId;
+        if (sessionId) {
+            // Matches: envelopes_json_{{ center.id }}_{{ session.id }}
+            hiddenFieldId = `envelopes_json_${centerId}_${sessionId}`;
+        } else {
+            // Matches: envelopes_json_{{ forloop.counter }}
+            hiddenFieldId = `envelopes_json_${formId}`;
+        }
+
+        
 
         // === START FIX: Robust Spinner Lookup === by gemini
 
@@ -342,6 +359,10 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if (data.success) {
                 // Clear existing envelope rows
+
+                // moved to top to avoid referenceerror
+
+                const hiddenFieldId = containerId.replace('envelopes-', 'envelopes_json_');
                 container.innerHTML = '';
                 
                 // Create envelope input rows
@@ -353,15 +374,47 @@ document.addEventListener('DOMContentLoaded', function() {
                     const envelopeNum = index + 1;
                     createEnvelopeRow(container, envelopeNum, envelopeCount, triggerElement);
                 });
+
+                
+                // adding the button that will handle submission of a single pairing_session
+                const footerRow = document.createElement('div');
+                footerRow.className = 'form-totals mt-3 d-flex justify-content-between align-items-center';
+
+                footerRow.innerHTML = `
+                    <div>
+                        <strong>Total Envelopes Entered:</strong> <span class="total-envelopes-display">0</span> |
+                        <strong>Total Scripts:</strong> <span class="total-scripts-display">0</span>
+                    </div>
+                    <button type="button" 
+                            class="btn btn-success complete-session-btn"
+                            data-json-field="${hiddenFieldId}">
+                        Complete & Save Session
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                    </button>
+                `;
+
+                container.appendChild(footerRow);
+
+                // Initial calculation and button listener (will be defined in Step 2)
+                calculateTotals(container);
+                footerRow.querySelector('.complete-session-btn').addEventListener('click', handleSessionComplete);
+
+
+
+                // end of button addition
+
+
+
+
                 
                 // Store envelope structure in hidden field, corrections from claude ai
-                const hiddenFieldId = containerId.replace('envelopes-', 'envelopes_json_');
-            const hiddenField = document.getElementById(hiddenFieldId);
-            if (hiddenField) {
-                hiddenField.value = JSON.stringify(envelopeStructure);
-            } else {
-                console.error('Hidden field not found:', hiddenFieldId);
-            }
+                
+                const hiddenField = document.getElementById(hiddenFieldId);
+                if (hiddenField) {
+                    hiddenField.value = JSON.stringify(envelopeStructure);
+                } else {
+                    console.error('Hidden field not found:', hiddenFieldId);
+                }
 
             // end of claude's correction
 
@@ -377,6 +430,9 @@ document.addEventListener('DOMContentLoaded', function() {
             alert('Error: ' + error);
         });
     }
+
+
+
 
     function createEnvelopeRow(container, envelopeNum, totalEnvelopes, triggerElement) {
         // ... (createEnvelopeRow function logic - unchanged) ...
@@ -484,7 +540,148 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Update hidden field
         jsonField.value = JSON.stringify(envelopeStructure);
+
+        // --- NEW: Calculate and display totals ---
+        // const row = event.target.closest('.envelope-row');
+
+        const container = row.closest('.envelope-rows');
+        calculateTotals(container);
+
+        }
+
+
+        // Function to calculate and display totals
+        function calculateTotals(container) {
+        let totalScripts = 0;
+        let totalEnvelopes = 0;
+        
+        // Find all script inputs and count rows
+        container.querySelectorAll('.envelope-row').forEach(row => {
+            totalEnvelopes += 1;
+            const scriptInput = row.querySelector('.envelope-scripts');
+            const scripts = parseInt(scriptInput.value) || 0;
+            totalScripts += scripts;
+        });
+        
+        // Update the displays
+        container.closest('td').querySelector('.total-envelopes-display').textContent = totalEnvelopes;
+        container.closest('td').querySelector('.total-scripts-display').textContent = totalScripts;
+        
+        // Update the hidden fields for final form submission (optional but recommended)
+        // NOTE: This relies on the structure being inside the form-row
+        const formContainer = container.closest('tr') || container.closest('.session-details');
+        if (formContainer) {
+            // Look for the corresponding hidden fields within this form context
+            const numEnvelopesInput = formContainer.querySelector('input[name*="-num_envelopes"]');
+            const totalScriptsInput = formContainer.querySelector('input[name*="-total_scripts"]');
+            
+            if (numEnvelopesInput) numEnvelopesInput.value = totalEnvelopes;
+            if (totalScriptsInput) totalScriptsInput.value = totalScripts;
+        }
+        }
+
+    // end of totals calculation
+
+        
+
+
+    function handleSessionComplete(event) {
+    const button = event.currentTarget;
+    const spinner = button.querySelector('.spinner-border');
+    
+    // Disable button and show spinner
+    button.disabled = true;
+    spinner.classList.remove('d-none');
+    
+    // 1. Get the JSON data
+    const jsonFieldId = button.dataset.jsonField;
+    const jsonField = document.getElementById(jsonFieldId);
+    if (!jsonField || !jsonField.value) {
+        alert('Error: No envelope data found.');
+        button.disabled = false;
+        spinner.classList.add('d-none');
+        return;
     }
+    const envelopeData = JSON.parse(jsonField.value);
+    
+    // 2. Extract context data from hidden fields
+    const formContainer = button.closest('tr') || button.closest('.session-details');
+    
+    // Use the name attribute to find the correct hidden fields within the scope
+    const sessionInput = formContainer.querySelector('input[name*="-subject_session"]');
+    const centerInput = formContainer.querySelector('input[name*="-exam_center"]');
+
+    if (!sessionInput || !centerInput) {
+        alert('Error: Missing context IDs (Center or Session).');
+        button.disabled = false;
+        spinner.classList.add('d-none');
+        return;
+    }
+
+    const sessionId = sessionInput.value;
+    const centerId = centerInput.value;
+    const inspectionCenterId = '{{ inspection_center.id }}'; // Inherit from template context
+
+    // 3. Prepare payload
+    const payload = {
+        inspection_center_id: inspectionCenterId,
+        center_registration_id: centerId,
+        subject_session_id: sessionId || null, // Handle non-session subjects
+        envelope_data: JSON.stringify(envelopeData)
+    };
+    
+    // 4. AJAX Call
+    fetch('{% url "pairing:create_or_update_pairing_session" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        spinner.classList.add('d-none');
+        
+        if (data.success) {
+            alert('Session details saved successfully! Session ID: ' + data.pairing_session_id);
+            
+            // 5. Update UI Status Badge
+            const statusBadgeId = `status-${centerId}-${sessionId}`;
+            const statusBadge = document.getElementById(statusBadgeId);
+            
+            if (statusBadge) {
+                statusBadge.textContent = 'Completed';
+                statusBadge.classList.remove('bg-danger');
+                statusBadge.classList.add('bg-success');
+                button.disabled = true; // Keep button disabled after successful completion
+                button.textContent = 'Saved!';
+            } else {
+                button.disabled = false; // Re-enable if badge is missing
+                button.textContent = 'Completed & Saved!';
+            }
+        } else {
+            alert('Submission Error: ' + data.error);
+            button.disabled = false;
+            spinner.classList.add('d-none');
+        }
+    })
+    .catch(error => {
+        alert('Network Error: ' + error);
+        button.disabled = false;
+        spinner.classList.add('d-none');
+    });
+}
+
+
+
+
+
+
+
+
+
+
 
     // Form submission
     form.addEventListener('submit', function(e) {
