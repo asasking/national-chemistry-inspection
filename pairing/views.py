@@ -458,6 +458,8 @@ def handle_pairing(request):
     return render(request, 'pairing_session_sheet.html', context)
 
 
+
+
 @require_http_methods(['GET', 'POST'])
 def create_or_update_pairing_session(request):
     """
