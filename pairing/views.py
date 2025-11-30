@@ -2,7 +2,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from . models import PairingSession
 from .forms import PairingSessionFormSet
 from django.views.decorators.http import require_http_methods
-from core.models import CenterRegistration, ExamClass
+
+from core.models import CenterRegistration, ExamClass, Subject
+
 from core.validators import validate_inspection_center_details, get_subjects_by_exam_class_data
 from inspection.models import InspectionCenter, Session
 from django.contrib import messages
@@ -479,6 +481,7 @@ def create_or_update_pairing_session(request):
             "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
             "exam_class": pairing_session.exam_class.id if pairing_session.exam_class else None,
             "exam_year": pairing_session.exam_year,
+            "total_scripts": pairing_session.total_scripts, # <-- ADD THIS
         })
 
     # POST: create or update
@@ -497,7 +500,8 @@ def create_or_update_pairing_session(request):
     exam_center = get_object_or_404(CenterRegistration, id=exam_center_id)
     subject = get_object_or_404(Subject, id=subject_id)
     inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
-    exam_class = ExamClass.objects.filter(id=exam_class_id).first()
+    exam_class = get_object_or_404(ExamClass, id=exam_class_id)
+
     subject_session = None
     if subject_session_id:
         subject_session = Session.objects.filter(id=subject_session_id).first()
@@ -528,6 +532,19 @@ def create_or_update_pairing_session(request):
     if envelopes_json:
         try:
             envelopes_data = json.loads(envelopes_json)
+
+            # --- CRITICAL ADDITION: Calculate total scripts ---
+            total_scripts = 0
+            for envelope in envelopes_data:
+                try:
+                    # Assumes the 'scripts' field in the envelope object is a number
+                    total_scripts += int(envelope.get('scripts', 0) or 0)
+                except ValueError:
+                    # Handle case where scripts field is not a valid number
+                    # You might want to log this error or return a specific error to the user
+                    pass 
+            # ----------------------------------------------------
+            
             pairing_session.envelopes_inspected = {"envelopes": envelopes_data}
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid envelopes JSON"}, status=400)
