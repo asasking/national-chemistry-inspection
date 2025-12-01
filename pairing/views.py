@@ -191,13 +191,9 @@ def handle_pairing(request):
     Main pairing session entry view.
     Handles both GET (display form) and POST (save pairing sessions).
     
-    Workflow:
-    1. Validate session ID
-    2. Fetch InspectionCenter and related data
-    3. Check if subject has sessions
-    4. Build formset with initial data
-    5. If POST: Save pairing sessions with envelope JSON
-    6. If GET: Display pairing form
+    this view is to handle the fill and save feature of 
+    the pairing process rather than waiting for the whole sheet to be completed
+    
     """
     inspection_center_id = request.session.get('validated_inspection_center_id')
     if not inspection_center_id:
@@ -410,6 +406,8 @@ def handle_pairing(request):
                 initial_data.append({
                     'exam_center': reg,
                     'subject': inspection_center.subject,
+                    'exam_class': inspection_center.exam_class,
+                    'inspection_center': inspection_center,
                     'num_envelopes': None,
                     'envelopes_inspected': None,
                     'total_scripts': None,
@@ -422,6 +420,8 @@ def handle_pairing(request):
                         'exam_center': reg,
                         'subject': inspection_center.subject,
                         'subject_session': session,
+                        'exam_class': inspection_center.exam_class,
+                        'inspection_center': inspection_center,
                         'num_envelopes': None,
                         'envelopes_inspected': None,
                         'total_scripts': None,
@@ -470,9 +470,15 @@ def create_or_update_pairing_session(request):
     """
 
     if request.method == "GET":
+        print("\n" + "="*80)
+        print("[PAIRING AJAX GET] Retrieving existing pairing session")
         session_id = request.GET.get("session_id")
+        print(f"[PAIRING AJAX GET] Session ID: {session_id}")
+        
         pairing_session = get_object_or_404(PairingSession, id=session_id)
-        return JsonResponse({
+        print(f"[PAIRING AJAX GET] ✅ Found session: {pairing_session}")
+        
+        response_data = {
             "id": pairing_session.id,
             "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
             "num_envelopes": pairing_session.num_envelopes,
@@ -481,10 +487,17 @@ def create_or_update_pairing_session(request):
             "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
             "exam_class": pairing_session.exam_class.id if pairing_session.exam_class else None,
             "exam_year": pairing_session.exam_year,
-            "total_scripts": pairing_session.total_scripts, # <-- ADD THIS
-        })
+            "total_scripts": pairing_session.total_scripts,
+        }
+        print(f"[PAIRING AJAX GET] Response data: {response_data}")
+        print("="*80 + "\n")
+        return JsonResponse(response_data)
 
     # POST: create or update
+    print("\n" + "="*80)
+    print("[PAIRING AJAX POST] Creating/updating pairing session")
+    print(f"[PAIRING AJAX POST] Request POST keys: {list(request.POST.keys())}")
+    
     inspection_center_id = request.POST.get("inspection_center_id")
     exam_center_id = request.POST.get("center_registration_id")
     subject_id = request.POST.get("subject_id")
@@ -493,21 +506,50 @@ def create_or_update_pairing_session(request):
     num_envelopes = request.POST.get("num_envelopes")
     envelopes_json = request.POST.get("envelopes")
 
+    print(f"[PAIRING AJAX POST] inspection_center_id: {inspection_center_id}")
+    print(f"[PAIRING AJAX POST] exam_center_id: {exam_center_id}")
+    print(f"[PAIRING AJAX POST] subject_id: {subject_id}")
+    print(f"[PAIRING AJAX POST] exam_class_id: {exam_class_id}")
+    print(f"[PAIRING AJAX POST] subject_session_id: {subject_session_id}")
+    print(f"[PAIRING AJAX POST] num_envelopes: {num_envelopes}")
+    print(f"[PAIRING AJAX POST] envelopes_json length: {len(envelopes_json) if envelopes_json else 0} chars")
+
     if not num_envelopes:
+        print("[PAIRING AJAX POST] ❌ ERROR: Number of envelopes is required")
+        print("="*80 + "\n")
         return JsonResponse({"error": "Number of envelopes is required"}, status=400)
 
+    # Validate all required IDs are present
+    if not all([inspection_center_id, exam_center_id, subject_id, exam_class_id]):
+        print("[PAIRING AJAX POST] ❌ ERROR: Missing required IDs")
+        print(f"[PAIRING AJAX POST]  - inspection_center_id: {inspection_center_id}")
+        print(f"[PAIRING AJAX POST]  - exam_center_id: {exam_center_id}")
+        print(f"[PAIRING AJAX POST]  - subject_id: {subject_id}")
+        print(f"[PAIRING AJAX POST]  - exam_class_id: {exam_class_id}")
+        print("="*80 + "\n")
+        return JsonResponse({"error": "Missing required IDs: check inspection center, exam center, subject, or exam class"}, status=400)
+
     # Resolve foreign keys
-    exam_center = get_object_or_404(CenterRegistration, id=exam_center_id)
-    subject = get_object_or_404(Subject, id=subject_id)
-    inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
-    exam_class = get_object_or_404(ExamClass, id=exam_class_id)
+    print("[PAIRING AJAX POST] Resolving foreign keys...")
+    try:
+        exam_center = get_object_or_404(CenterRegistration, id=exam_center_id)
+        subject = get_object_or_404(Subject, id=subject_id)
+        inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+        exam_class = get_object_or_404(ExamClass, id=exam_class_id)
+        print(f"[PAIRING AJAX POST] ✅ Foreign keys resolved")
+    except Exception as e:
+        print(f"[PAIRING AJAX POST] ❌ Error resolving foreign keys: {str(e)}")
+        print("="*80 + "\n")
+        return JsonResponse({"error": f"Error resolving IDs: {str(e)}"}, status=400)
 
     subject_session = None
     if subject_session_id:
         subject_session = Session.objects.filter(id=subject_session_id).first()
+        print(f"[PAIRING AJAX POST] Subject session resolved: {subject_session}")
 
     # Case 1: subject_session is NULL
     if not subject_session:
+        print("[PAIRING AJAX POST] Case 1: Creating/updating without subject_session")
         pairing_session, created = PairingSession.objects.get_or_create(
             exam_center=exam_center,
             subject=subject,
@@ -516,8 +558,10 @@ def create_or_update_pairing_session(request):
             inspection_center=inspection_center,
             defaults={"num_envelopes": num_envelopes}
         )
+        print(f"[PAIRING AJAX POST] ✅ PairingSession retrieved/created (ID: {pairing_session.id}, created: {created})")
     else:
         # Case 2: subject_session is NOT NULL
+        print("[PAIRING AJAX POST] Case 2: Creating/updating with subject_session")
         pairing_session, created = PairingSession.objects.get_or_create(
             exam_center=exam_center,
             subject=subject,
@@ -527,37 +571,68 @@ def create_or_update_pairing_session(request):
             inspection_center=inspection_center,
             defaults={"num_envelopes": num_envelopes}
         )
+        print(f"[PAIRING AJAX POST] ✅ PairingSession retrieved/created (ID: {pairing_session.id}, created: {created})")
 
     # Update envelopes state
     if envelopes_json:
+        print("[PAIRING AJAX POST] Processing envelope data...")
         try:
-            envelopes_data = json.loads(envelopes_json)
+            parsed_data = json.loads(envelopes_json)
+            print(f"[PAIRING AJAX POST] ✅ JSON parsed successfully")
+            print(f"[PAIRING AJAX POST] Parsed data structure keys: {parsed_data.keys() if isinstance(parsed_data, dict) else 'list'}")
+            
+            # Handle both list format [...] and dict format {"envelopes": [...]}
+            if isinstance(parsed_data, dict) and "envelopes" in parsed_data:
+                envelopes_data = parsed_data["envelopes"]
+                print(f"[PAIRING AJAX POST] Extracted envelopes from dict: {len(envelopes_data)} items")
+            elif isinstance(parsed_data, list):
+                envelopes_data = parsed_data
+                print(f"[PAIRING AJAX POST] Using envelopes as list: {len(envelopes_data)} items")
+            else:
+                # Fallback or empty if structure is unexpected
+                envelopes_data = []
+                print(f"[PAIRING AJAX POST] ⚠️ Unexpected structure, using empty list")
 
             # --- CRITICAL ADDITION: Calculate total scripts ---
             total_scripts = 0
-            for envelope in envelopes_data:
+            print(f"[PAIRING AJAX POST] Calculating total scripts from {len(envelopes_data)} envelopes...")
+            for idx, envelope in enumerate(envelopes_data):
                 try:
-                    # Assumes the 'scripts' field in the envelope object is a number
-                    total_scripts += int(envelope.get('scripts', 0) or 0)
-                except ValueError:
-                    # Handle case where scripts field is not a valid number
-                    # You might want to log this error or return a specific error to the user
+                    scripts_val = envelope.get('scripts', 0) or 0
+                    scripts_int = int(scripts_val)
+                    total_scripts += scripts_int
+                    print(f"[PAIRING AJAX POST] Envelope {idx}: scripts={scripts_int}, running total={total_scripts}")
+                except ValueError as e:
+                    print(f"[PAIRING AJAX POST] ⚠️ Envelope {idx}: Invalid scripts value '{envelope.get('scripts', 0)}' - {str(e)}")
                     pass 
             # ----------------------------------------------------
             
+            print(f"[PAIRING AJAX POST] ✅ Total scripts calculated: {total_scripts}")
+            pairing_session.total_scripts = total_scripts
             pairing_session.envelopes_inspected = {"envelopes": envelopes_data}
-        except json.JSONDecodeError:
+            print(f"[PAIRING AJAX POST] ✅ Envelope data set on pairing_session")
+        except json.JSONDecodeError as e:
+            print(f"[PAIRING AJAX POST] ❌ JSON decode error: {str(e)}")
+            print("="*80 + "\n")
             return JsonResponse({"error": "Invalid envelopes JSON"}, status=400)
 
     pairing_session.num_envelopes = num_envelopes
+    print(f"[PAIRING AJAX POST] Set num_envelopes: {num_envelopes}")
+    
+    print("[PAIRING AJAX POST] Saving pairing_session to database...")
     pairing_session.save()
+    print(f"[PAIRING AJAX POST] ✅ Pairing session saved successfully (ID: {pairing_session.id})")
 
-    return JsonResponse({
+    response_data = {
         "success": True,
         "created": created,
         "pairing_session_id": pairing_session.id,
         "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
         "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
         "num_envelopes": pairing_session.num_envelopes,
-    })
+    }
+    print(f"[PAIRING AJAX POST] Response: {response_data}")
+    print("="*80 + "\n")
+    
+    return JsonResponse(response_data)
 
