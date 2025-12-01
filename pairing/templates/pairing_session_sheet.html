@@ -6,25 +6,120 @@
 
 {% block extra_css %}
 <style>
-    .pairing-header { background-color: #f8f9fa; padding: 1.5rem; border-radius: 0.25rem; margin-bottom: 1.5rem; }
-    .pairing-block { background-color: white; border: 1px solid #dee2e6; padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 0.25rem; }
-    .session-block { background-color: #f8f9fa; border-left: 4px solid #0dcaf0; padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 0.25rem; }
-    .envelope-rows { margin-top: 1.5rem; }
-    .envelope-row { background-color: white; border: 1px solid #e9ecef; padding: 1rem; margin-bottom: 1rem; border-radius: 0.25rem; }
-    .envelope-row-header { font-weight: 600; margin-bottom: 0.5rem; color: #495057; }
-    .form-group { margin-bottom: 1rem; }
-    .form-totals { background-color: #e9ecef; padding: 1rem; border-radius: 0.25rem; margin: 1rem 0; }
-    .envelope-trigger { max-width: 200px; }
-    .loading-spinner { display: none; margin-left: 0.5rem; }
-    .loader { display: inline-block; width: 1rem; height: 1rem; border: 2px solid rgba(0, 100, 0, 0.2); border-radius: 50%; border-top-color: #006400; animation: spin 1s linear infinite; }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    
-    .form-actions { margin-top: 2rem; padding: 1rem; background-color: #f8f9fa; border-radius: 0.25rem; }
-    .btn:disabled { cursor: not-allowed; opacity: 0.65; }
-    
-    .center-block { background-color: #f8f9fa; padding: 1.5rem; margin-bottom: 2rem; border-radius: 0.25rem; border: 1px solid #dee2e6; }
-    .center-title { font-size: 1.25rem; font-weight: 600; color: #212529; margin-bottom: 1.5rem; }
-    .session-title { font-size: 1.1rem; font-weight: 500; color: #495057; margin-bottom: 1rem; }
+    .pairing-header {
+        background-color: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 0.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .pairing-block {
+        background-color: white;
+        border: 1px solid #dee2e6;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 0.25rem;
+    }
+
+    .session-block {
+        background-color: #f8f9fa;
+        border-left: 4px solid #0dcaf0;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border-radius: 0.25rem;
+    }
+
+    .envelope-rows {
+        margin-top: 1.5rem;
+    }
+
+    .envelope-row {
+        background-color: white;
+        border: 1px solid #e9ecef;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 0.25rem;
+    }
+
+    .envelope-row-header {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #495057;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-totals {
+        background-color: #e9ecef;
+        padding: 1rem;
+        border-radius: 0.25rem;
+        margin: 1rem 0;
+    }
+
+    .envelope-trigger {
+        max-width: 200px;
+    }
+
+    .loading-spinner {
+        display: none;
+        margin-left: 0.5rem;
+    }
+
+    .loader {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(0, 100, 0, 0.2);
+        border-radius: 50%;
+        border-top-color: #006400;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    .form-actions {
+        margin-top: 2rem;
+        padding: 1rem;
+        background-color: #f8f9fa;
+        border-radius: 0.25rem;
+    }
+
+    .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.65;
+    }
+
+    .center-block {
+        background-color: #f8f9fa;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border-radius: 0.25rem;
+        border: 1px solid #dee2e6;
+    }
+
+    .center-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #212529;
+        margin-bottom: 1.5rem;
+    }
+
+    .session-title {
+        font-size: 1.1rem;
+        font-weight: 500;
+        color: #495057;
+        margin-bottom: 1rem;
+    }
 </style>
 {% endblock %}
 
@@ -48,11 +143,26 @@
         <div class="row">
             <div class="col-md-6">
                 <table class="table table-sm">
-                    <tr><th>Center Name:</th><td>{{ inspection_center.name }}</td></tr>
-                    <tr><th>Location:</th><td>{{ inspection_center.location }}</td></tr>
-                    <tr><th>Exam Year:</th><td>{{ inspection_center.exam_year }}</td></tr>
-                    <tr><th>Exam Class:</th><td>{{ inspection_center.exam_class }}</td></tr>
-                    <tr><th>Subject:</th><td>{{ inspection_center.subject }}</td></tr>
+                    <tr>
+                        <th>Center Name:</th>
+                        <td>{{ inspection_center.name }}</td>
+                    </tr>
+                    <tr>
+                        <th>Location:</th>
+                        <td>{{ inspection_center.location }}</td>
+                    </tr>
+                    <tr>
+                        <th>Exam Year:</th>
+                        <td>{{ inspection_center.exam_year }}</td>
+                    </tr>
+                    <tr>
+                        <th>Exam Class:</th>
+                        <td>{{ inspection_center.exam_class }}</td>
+                    </tr>
+                    <tr>
+                        <th>Subject:</th>
+                        <td>{{ inspection_center.subject }}</td>
+                    </tr>
                 </table>
             </div>
         </div>
@@ -75,149 +185,153 @@
                         <th class="text-center">#</th>
                         <th>Center Number</th>
                         <th>Center Name</th>
-                        
+
                         <th>Number of Envelopes / Actions</th>
                         <th>Envelope Details</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% if formset.forms %}
-                        {% if not has_sessions %}
-                            {% for form in formset %}
-                            <tr>
-                                <td class="text-center">{{ forloop.counter }}</td>
-                                <td>
-                                    {% if form.initial.exam_center and form.initial.exam_center.center %}
-                                        {{ form.initial.exam_center.center.name }}
-                                    {% elif form.initial.exam_center and form.initial.exam_center.name %}
-                                        {{ form.initial.exam_center.name }}
-                                    {% else %}
-                                        {{ form.exam_center.value }}
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if form.initial.exam_center and form.initial.exam_center.center %}
-                                        {{ form.initial.exam_center.center.Center_number }}
-                                    {% elif form.initial.exam_center and form.initial.exam_center.Center_number %}
-                                        {{ form.initial.exam_center.Center_number }}
-                                    {% else %}
-                                        {{ form.exam_center.value }}
-                                    {% endif %}
-                                </td>
-                                <td style="min-width: 220px;">
-                                    <div class="input-group" style="max-width: 250px;">
-                                        <input type="number"
-                                               class="form-control envelope-trigger"
-                                               placeholder="Enter number"
-                                               min="1"
-                                               data-form-id="{{ forloop.counter }}"
-                                               data-center-id="{{ form.initial.exam_center.id }}"
-                                               data-center-reg-id="{{ form.initial.exam_center.id }}">
-                                        <span class="loading-spinner" id="spinner-{{ forloop.counter }}">
-                                            <span class="loader"></span>
-                                        </span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div id="envelopes-{{ forloop.counter }}" class="envelope-rows"></div>
-                                    <input type="hidden" name="envelopes_json_{{ forloop.counter }}" class="envelopes-data" id="envelopes_json_{{ forloop.counter }}">
-                                    {{ form.exam_center.as_hidden }}
-                                    {{ form.subject.as_hidden }}
-                                    {{ form.exam_class.as_hidden }}
-                                    {{ form.exam_year.as_hidden }}
-                                    {{ form.inspection_center.as_hidden }}
-                                    {{ form.num_envelopes.as_hidden }}
-                                    {{ form.envelopes_inspected.as_hidden }}
-                                    {{ form.total_scripts.as_hidden }}
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        {% else %}
-                            {% for center, forms in formset.center_groups.items %}
-                            <tr class="center-row">
-                                <td class="text-center">{{ forloop.counter }}</td>
-                                <td>
-                                    {% if center and center.center %}
-                                        {{ center.center.Center_number }}
-                                    {% elif center and center.Center_number %}
-                                        {{ center.Center_number }}
-                                    {% else %}
-                                        {{ center }}
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if center and center.center %}
-                                        {{ center.center.name }}
-                                    {% elif center and center.name %}
-                                        {{ center.name }}
-                                    {% else %}
-                                        {{ center }}
-                                    {% endif %}
-                                
-                                <td colspan="2">
-                                    <div class="sessions-list d-flex flex-wrap gap-2">
-                                        {% for form in forms %}
-                                                <button type="button" 
-                                                        class="session-toggle btn btn-outline-primary btn-sm" 
-                                                        data-center="{{ center.id }}" 
-                                                        data-session-id="{{ form.initial.subject_session.id }}">
-                                                    {{ form.initial.subject_session.id|get_session_name }}
-                                                    <span class="session-status badge bg-danger" 
-                                                          id="status-{{ center.id }}-{{ form.initial.subject_session.id }}">
-                                                        Pending
-                                                    </span>
-                                                </button>
-                                        {% endfor %}
-                                    </div>
-                                        <!-- expandable session details -->
-                                    {% for form in forms %}
-                                    <div class="session-details d-none mt-3" id="session-{{ center.id }}-{{ form.initial.subject_session.id }}">
-                                        <div class="session-form p-3 bg-light">
-                                            <h5 class="mb-3">Session: {{ form.initial.subject_session.id|get_session_name }}</h5>
-                                            <div class="row g-3">
-                                                
-                                                <!--here is the orrection for that js error-->
-                                                <div class="col-md-4">
-                                                    <label class="form-label">Number of Envelopes</label>
-                                                    <div class="input-group"> 
-                                                        <input type="number" 
-                                                            class="form-control envelope-trigger" 
-                                                            min="1" 
-                                                            placeholder="Enter number"
-                                                            data-form-id="{{ forloop.parentloop.counter }}" 
-                                                            data-center-id="{{ center.id }}" 
-                                                            data-session-id="{{ form.initial.subject_session.id }}" 
-                                                            data-center-reg-id="{{ form.initial.exam_center.id }}">
-                                                        <span class="loading-spinner" id="spinner-{{ center.id }}-{{ form.initial.subject_session.id }}">
-                                                            <span class="loader"></span>
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <!--end of corrections suggested by gemini-->
+                    {% if not has_sessions %}
+                    {% for form in formset %}
+                    <tr>
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td>
+                            {% if form.initial.exam_center and form.initial.exam_center.center %}
+                            {{ form.initial.exam_center.center.name }}
+                            {% elif form.initial.exam_center and form.initial.exam_center.name %}
+                            {{ form.initial.exam_center.name }}
+                            {% else %}
+                            {{ form.exam_center.value }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if form.initial.exam_center and form.initial.exam_center.center %}
+                            {{ form.initial.exam_center.center.Center_number }}
+                            {% elif form.initial.exam_center and form.initial.exam_center.Center_number %}
+                            {{ form.initial.exam_center.Center_number }}
+                            {% else %}
+                            {{ form.exam_center.value }}
+                            {% endif %}
+                        </td>
+                        <td style="min-width: 220px;">
+                            <div class="input-group" style="max-width: 250px;">
+                                <input type="number" class="form-control envelope-trigger" placeholder="Enter number"
+                                    min="1" data-form-id="{{ forloop.counter }}"
+                                    data-center-id="{{ form.initial.exam_center.id }}"
+                                    data-center-reg-id="{{ form.initial.exam_center.id }}">
+                                <span class="loading-spinner" id="spinner-{{ forloop.counter }}">
+                                    <span class="loader"></span>
+                                </span>
+                            </div>
+                        </td>
+                        <td>
+                            <div id="envelopes-{{ forloop.counter }}" class="envelope-rows"></div>
+                            <input type="hidden" name="envelopes_json_{{ forloop.counter }}" class="envelopes-data"
+                                id="envelopes_json_{{ forloop.counter }}">
+                            {{ form.exam_center.as_hidden }}
+                            {{ form.subject.as_hidden }}
+                            {{ form.exam_class.as_hidden }}
+                            {{ form.exam_year.as_hidden }}
+                            {{ form.inspection_center.as_hidden }}
+                            {{ form.num_envelopes.as_hidden }}
+                            {{ form.envelopes_inspected.as_hidden }}
+                            {{ form.total_scripts.as_hidden }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    {% for center, forms in formset.center_groups.items %}
+                    <tr class="center-row">
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td>
+                            {% if center and center.center %}
+                            {{ center.center.Center_number }}
+                            {% elif center and center.Center_number %}
+                            {{ center.Center_number }}
+                            {% else %}
+                            {{ center }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if center and center.center %}
+                            {{ center.center.name }}
+                            {% elif center and center.name %}
+                            {{ center.name }}
+                            {% else %}
+                            {{ center }}
+                            {% endif %}
 
-                                                <div class="col-12">
-                                                    <div id="envelopes-{{ center.id }}-{{ form.initial.subject_session.id }}" class="envelope-rows"></div>
-                                                    <input type="hidden" name="envelopes_json_{{ center.id }}_{{ form.initial.subject_session.id }}" class="envelopes-data" id="envelopes_json_{{ center.id }}_{{ form.initial.subject_session.id }}">
-                                                    {{ form.exam_center.as_hidden }}
-                                                    {{ form.subject.as_hidden }}
-                                                    {{ form.subject_session.as_hidden }}
-                                                    {{ form.exam_class.as_hidden }}
-                                                    {{ form.exam_year.as_hidden }}
-                                                    {{ form.inspection_center.as_hidden }}
-                                                    {{ form.num_envelopes.as_hidden }}
-                                                    {{ form.envelopes_inspected.as_hidden }}
-                                                    {{ form.total_scripts.as_hidden }}
-                                                </div>
+                        <td colspan="2">
+                            <div class="sessions-list d-flex flex-wrap gap-2">
+                                {% for form in forms %}
+                                <button type="button" class="session-toggle btn btn-outline-primary btn-sm"
+                                    data-center="{{ center.id }}"
+                                    data-session-id="{{ form.initial.subject_session.id }}">
+                                    {{ form.initial.subject_session.id|get_session_name }}
+                                    <span class="session-status badge bg-danger"
+                                        id="status-{{ center.id }}-{{ form.initial.subject_session.id }}">
+                                        Pending
+                                    </span>
+                                </button>
+                                {% endfor %}
+                            </div>
+                            <!-- expandable session details -->
+                            {% for form in forms %}
+                            <div class="session-details d-none mt-3"
+                                id="session-{{ center.id }}-{{ form.initial.subject_session.id }}">
+                                <div class="session-form p-3 bg-light">
+                                    <h5 class="mb-3">Session: {{ form.initial.subject_session.id|get_session_name }}
+                                    </h5>
+                                    <div class="row g-3">
+
+                                        <!--here is the orrection for that js error-->
+                                        <div class="col-md-4">
+                                            <label class="form-label">Number of Envelopes</label>
+                                            <div class="input-group">
+                                                <input type="number" class="form-control envelope-trigger" min="1"
+                                                    placeholder="Enter number"
+                                                    data-form-id="{{ forloop.parentloop.counter }}"
+                                                    data-center-id="{{ center.id }}"
+                                                    data-session-id="{{ form.initial.subject_session.id }}"
+                                                    data-center-reg-id="{{ form.initial.exam_center.id }}">
+                                                <span class="loading-spinner"
+                                                    id="spinner-{{ center.id }}-{{ form.initial.subject_session.id }}">
+                                                    <span class="loader"></span>
+                                                </span>
                                             </div>
                                         </div>
+                                        <!--end of corrections suggested by gemini-->
+
+                                        <div class="col-12">
+                                            <div id="envelopes-{{ center.id }}-{{ form.initial.subject_session.id }}"
+                                                class="envelope-rows"></div>
+                                            <input type="hidden"
+                                                name="envelopes_json_{{ center.id }}_{{ form.initial.subject_session.id }}"
+                                                class="envelopes-data"
+                                                id="envelopes_json_{{ center.id }}_{{ form.initial.subject_session.id }}">
+                                            {{ form.exam_center.as_hidden }}
+                                            {{ form.subject.as_hidden }}
+                                            {{ form.subject_session.as_hidden }}
+                                            {{ form.exam_class.as_hidden }}
+                                            {{ form.exam_year.as_hidden }}
+                                            {{ form.inspection_center.as_hidden }}
+                                            {{ form.num_envelopes.as_hidden }}
+                                            {{ form.envelopes_inspected.as_hidden }}
+                                            {{ form.total_scripts.as_hidden }}
+                                        </div>
                                     </div>
-                                    {% endfor %}
-                                </td>
-                            </tr>
+                                </div>
+                            </div>
                             {% endfor %}
-                        {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endif %}
                     {% else %}
-                    <tr><td colspan="5" class="text-center">No centers available for pairing.</td></tr>
+                    <tr>
+                        <td colspan="5" class="text-center">No centers available for pairing.</td>
+                    </tr>
                     {% endif %}
                 </tbody>
             </table>
@@ -238,149 +352,160 @@
 
 {% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('pairingForm');
-    const envelopeTriggers = document.querySelectorAll('.envelope-trigger');
-    
-    // Get CSRF token
-    function getCookie(name) {
-        // ... (CSRF token function) ...
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('pairingForm');
+        const envelopeTriggers = document.querySelectorAll('.envelope-trigger');
+
+        // Get CSRF token
+        function getCookie(name) {
+            // ... (CSRF token function) ...
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
                 }
             }
+            return cookieValue;
         }
-        return cookieValue;
-    }
 
 
 
-    // Handle envelope trigger (number input)
-    envelopeTriggers.forEach(trigger => {
-        trigger.addEventListener('blur', function() {
-            handleEnvelopeCreation(this);
+        // Handle envelope trigger (number input)
+        envelopeTriggers.forEach(trigger => {
+            trigger.addEventListener('blur', function () {
+                handleEnvelopeCreation(this);
+            });
+
+            trigger.addEventListener('change', function () {
+                handleEnvelopeCreation(this);
+            });
         });
-        
-        trigger.addEventListener('change', function() {
-            handleEnvelopeCreation(this);
-        });
-    });
 
 
 
 
 
 
-    function handleEnvelopeCreation(triggerElement) {
-        // ... (handleEnvelopeCreation function logic) ...
-        const numEnvelopes = triggerElement.value;
-        
-        if (!numEnvelopes || parseInt(numEnvelopes) <= 0) {
-            return;
-        }
+        function handleEnvelopeCreation(triggerElement) {
+            // ... (handleEnvelopeCreation function logic) ...
+            const numEnvelopes = triggerElement.value;
 
-        const formId = triggerElement.dataset.formId;
-        const centerId = triggerElement.dataset.centerId;
-        const sessionId = triggerElement.dataset.sessionId;
-        const centerRegId = triggerElement.dataset.centerRegId;
-        
-        // Get the container ID
-        let containerId;
-        if (sessionId) {
-            containerId = `envelopes-${centerId}-${sessionId}`;
-        } else {
-            containerId = `envelopes-${formId}`;
-        }
-        
-        const container = document.getElementById(containerId);
+            if (!numEnvelopes || parseInt(numEnvelopes) <= 0) {
+                return;
+            }
 
-        // 2. Determine Hidden Field ID (Critical Fix: Use underscores to match Django)
-        let hiddenFieldId;
-        if (sessionId) {
-            // Matches: envelopes_json_{{ center.id }}_{{ session.id }}
-            hiddenFieldId = `envelopes_json_${centerId}_${sessionId}`;
-        } else {
-            // Matches: envelopes_json_{{ forloop.counter }}
-            hiddenFieldId = `envelopes_json_${formId}`;
-        }
+            const formId = triggerElement.dataset.formId;
+            const centerId = triggerElement.dataset.centerId;
+            const sessionId = triggerElement.dataset.sessionId;
+            const centerRegId = triggerElement.dataset.centerRegId;
 
-        
-
-        // === START FIX: Robust Spinner Lookup === by gemini
-
-        // 1. Find the closest parent that wraps the input and spinner (the .input-group)
-        const inputGroup = triggerElement.closest('.input-group');
-        
-        // 2. Query for the spinner within that group (if the group exists)
-        const spinner = inputGroup ? inputGroup.querySelector('.loading-spinner') : null;
-        
-
-        // by claude to try to resolve the error
-
-        // 3. Fallback: Try to find by ID pattern if spinner not found
-        if (!spinner) {
-            let spinnerId;
+            // Get the container ID
+            let containerId;
             if (sessionId) {
-                spinnerId = `spinner-${centerId}-${sessionId}`;
+                containerId = `envelopes-${centerId}-${sessionId}`;
             } else {
-                spinnerId = `spinner-${formId}`;
+                containerId = `envelopes-${formId}`;
             }
-            spinner = document.getElementById(spinnerId);
-        }
-        // end of claude's addition
 
-        // Show spinner ONLY IF IT IS FOUND
-        if (spinner) {
-            spinner.style.display = 'block';
-        }
-        // === END FIX ===
+            const container = document.getElementById(containerId);
+            if (!container) {
+                console.error('Container not found:', containerId);
+                return;
+            }
+
+            // 2. Determine Hidden Field ID (Critical Fix: Use underscores to match Django)
+            let hiddenFieldId;
+            if (sessionId) {
+                // Matches: envelopes_json_{{ center.id }}_{{ session.id }}
+                hiddenFieldId = `envelopes_json_${centerId}_${sessionId}`;
+            } else {
+                // Matches: envelopes_json_{{ forloop.counter }}
+                hiddenFieldId = `envelopes_json_${formId}`;
+            }
+
+            // Validate the hidden field exists
+            const hiddenFieldCheck = document.getElementById(hiddenFieldId);
+            if (!hiddenFieldCheck) {
+                console.error('Hidden field not found:', hiddenFieldId);
+                alert('System error: Hidden field not found. Please refresh and try again.');
+                return;
+            }
 
 
-        // AJAX request to create envelope structure
-        fetch('{% url "pairing:create_envelopes" %}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                'X-CSRFToken': getCookie('csrftoken')
-            },
-            body: `num_envelopes=${numEnvelopes}&inspection_center_id={{ inspection_center.id }}&subject_session_id=${sessionId || 'null'}&center_registration_id=${centerRegId}`
-        })
-        .then(response => response.json())
-        .then(data => {
+
+            // === START FIX: Robust Spinner Lookup === by gemini
+
+            // 1. Find the closest parent that wraps the input and spinner (the .input-group)
+            const inputGroup = triggerElement.closest('.input-group');
+
+            // 2. Query for the spinner within that group (if the group exists)
+            const spinner = inputGroup ? inputGroup.querySelector('.loading-spinner') : null;
+
+
+            // by claude to try to resolve the error
+
+            // 3. Fallback: Try to find by ID pattern if spinner not found
+            if (!spinner) {
+                let spinnerId;
+                if (sessionId) {
+                    spinnerId = `spinner-${centerId}-${sessionId}`;
+                } else {
+                    spinnerId = `spinner-${formId}`;
+                }
+                spinner = document.getElementById(spinnerId);
+            }
+            // end of claude's addition
+
+            // Show spinner ONLY IF IT IS FOUND
             if (spinner) {
-                spinner.style.display = 'none';
+                spinner.style.display = 'block';
             }
-            
-            if (data.success) {
-                // Clear existing envelope rows
+            // === END FIX ===
 
-                // moved to top to avoid referenceerror
 
-                const hiddenFieldId = containerId.replace('envelopes-', 'envelopes_json_');
-                container.innerHTML = '';
-                
-                // Create envelope input rows
-                const envelopeStructure = data.envelope_structure;
-                const envelopes = envelopeStructure.envelopes;
-                const envelopeCount = data.envelope_count;
-                
-                Object.keys(envelopes).forEach((envelopeKey, index) => {
-                    const envelopeNum = index + 1;
-                    createEnvelopeRow(container, envelopeNum, envelopeCount, triggerElement);
-                });
+            // AJAX request to create envelope structure
+            fetch('{% url "pairing:create_envelopes" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: `num_envelopes=${numEnvelopes}&inspection_center_id={{ inspection_center.id }}&subject_session_id=${sessionId || 'null'}&center_registration_id=${centerRegId}`
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (spinner) {
+                        spinner.style.display = 'none';
+                    }
 
-                
-                // adding the button that will handle submission of a single pairing_session
-                const footerRow = document.createElement('div');
-                footerRow.className = 'form-totals mt-3 d-flex justify-content-between align-items-center';
+                    if (data.success) {
+                        // Clear existing envelope rows
 
-                footerRow.innerHTML = `
+                        // moved to top to avoid referenceerror
+
+                        container.innerHTML = '';
+
+                        // Create envelope input rows
+                        const envelopeStructure = data.envelope_structure;
+                        const envelopes = envelopeStructure.envelopes;
+                        const envelopeCount = data.envelope_count;
+
+                        Object.keys(envelopes).forEach((envelopeKey, index) => {
+                            const envelopeNum = index + 1;
+                            createEnvelopeRow(container, envelopeNum, envelopeCount, triggerElement);
+                        });
+
+
+                        // adding the button that will handle submission of a single pairing_session
+                        const footerRow = document.createElement('div');
+                        footerRow.className = 'form-totals mt-3 d-flex justify-content-between align-items-center';
+
+                        footerRow.innerHTML = `
                     <div>
                         <strong>Total Envelopes Entered:</strong> <span class="total-envelopes-display">0</span> |
                         <strong>Total Scripts:</strong> <span class="total-scripts-display">0</span>
@@ -393,56 +518,64 @@ document.addEventListener('DOMContentLoaded', function() {
                     </button>
                 `;
 
-                container.appendChild(footerRow);
+                        container.appendChild(footerRow);
 
-                // Initial calculation and button listener (will be defined in Step 2)
-                calculateTotals(container);
-                footerRow.querySelector('.complete-session-btn').addEventListener('click', handleSessionComplete);
-
-
-
-                // end of button addition
+                        // Initial calculation and button listener (will be defined in Step 2)
+                        calculateTotals(container);
+                        footerRow.querySelector('.complete-session-btn').addEventListener('click', handleSessionComplete);
 
 
 
+                        // end of button addition
 
-                
-                // Store envelope structure in hidden field, corrections from claude ai
-                
-                const hiddenField = document.getElementById(hiddenFieldId);
-                if (hiddenField) {
-                    hiddenField.value = JSON.stringify(envelopeStructure);
-                } else {
-                    console.error('Hidden field not found:', hiddenFieldId);
-                }
+                        // Store envelope structure in hidden field, corrections from claude ai
 
-            // end of claude's correction
+                        const hiddenField = document.getElementById(hiddenFieldId);
+                        if (hiddenField) {
+                            hiddenField.value = JSON.stringify(envelopeStructure);
+                            console.log(`✅ Stored envelope structure in ${hiddenFieldId}`);
+                        } else {
+                            console.error('Hidden field not found:', hiddenFieldId);
+                        }
+
+                        // end of claude's correction
 
 
+                    } else {
+                        alert('Error creating envelopes: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    if (spinner) {
+                        spinner.style.display = 'none';
+                    }
+                    alert('Error: ' + error);
+                });
+        }
+
+
+
+
+        function createEnvelopeRow(container, envelopeNum, totalEnvelopes, triggerElement) {
+            // ... (createEnvelopeRow function logic - unchanged) ...
+            const row = document.createElement('div');
+            row.className = 'envelope-row';
+
+            const containerId = container.id;
+            // CRITICAL FIX: Use the same ID pattern that was stored in the hidden field
+            // The hidden field was stored with underscores, not dashes
+            let jsonFieldId;
+            if (containerId.includes('-')) {
+                // For session-based: envelopes-411-3 -> envelopes_json_411_3
+                jsonFieldId = containerId.replace(/envelopes-/, 'envelopes_json_').replace('-', '_');
             } else {
-                alert('Error creating envelopes: ' + data.error);
+                // For non-session: envelopes-1 -> envelopes_json_1
+                jsonFieldId = containerId.replace('envelopes-', 'envelopes_json_');
             }
-        })
-        .catch(error => {
-            if (spinner) {
-                spinner.style.display = 'none';
-            }
-            alert('Error: ' + error);
-        });
-    }
+            
+            console.log(`[CREATE ENVELOPE ROW] Container: ${containerId}, JSON Field ID: ${jsonFieldId}`);
 
-
-
-
-    function createEnvelopeRow(container, envelopeNum, totalEnvelopes, triggerElement) {
-        // ... (createEnvelopeRow function logic - unchanged) ...
-        const row = document.createElement('div');
-        row.className = 'envelope-row';
-        
-        const containerId = container.id;
-        const jsonFieldId = containerId.replace('envelopes-', 'envelopes_json_');
-        
-        row.innerHTML = `
+            row.innerHTML = `
             <div class="envelope-row-header">Envelope ${envelopeNum}/${totalEnvelopes}</div>
             <div class="row g-2">
                 <div class="col-md-3">
@@ -480,304 +613,441 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             </div>
         `;
-        
-        container.appendChild(row);
-        
-        // Fetch and populate inspection rooms for the select
-        const inspectionCenterId = document.querySelector('input[name="inspection_center"]')?.value || '{{ inspection_center.id }}';
-        fetch(`{% url "pairing:inspection_rooms" %}?inspection_center_id=${inspectionCenterId}`)
-            .then(response => response.json())
-            .then(data => {
-                if (data.rooms) {
-                    const select = row.querySelector('.envelope-room');
-                    data.rooms.forEach(room => {
-                        const option = document.createElement('option');
-                        option.value = room.id;
-                        option.textContent = room.name;
-                        select.appendChild(option);
-                    });
-                }
-            })
-            .catch(error => console.error('Error fetching rooms:', error));
-        
-        // Add event listeners to update JSON on input change
-        row.querySelectorAll('.envelope-room, .envelope-scripts, .envelope-initials, .envelope-remark').forEach(input => {
-            input.addEventListener('change', updateEnvelopeJSON);
-            input.addEventListener('blur', updateEnvelopeJSON);
-        });
-    }
 
-    function updateEnvelopeJSON(event) {
-        // ... (updateEnvelopeJSON function logic - unchanged) ...
-        const input = event.target;
-        const envelopeNum = input.dataset.envelopeNum;
-        const jsonFieldId = input.dataset.jsonField;
-        const jsonField = document.getElementById(jsonFieldId);
-        
-        // Get current JSON
-        let envelopeStructure = {};
-        try {
-            envelopeStructure = JSON.parse(jsonField.value);
-        } catch (e) {
-            console.error('Error parsing JSON:', e);
-            return;
+            container.appendChild(row);
+
+            // Fetch and populate inspection rooms for the select
+            const inspectionCenterId = document.querySelector('input[name="inspection_center"]')?.value || '{{ inspection_center.id }}';
+            fetch(`{% url "pairing:inspection_rooms" %}?inspection_center_id=${inspectionCenterId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.rooms) {
+                        const select = row.querySelector('.envelope-room');
+                        data.rooms.forEach(room => {
+                            const option = document.createElement('option');
+                            option.value = room.id;
+                            option.textContent = room.name;
+                            select.appendChild(option);
+                        });
+                    }
+                })
+                .catch(error => console.error('Error fetching rooms:', error));
+
+            // Add event listeners to update JSON on input change
+            row.querySelectorAll('.envelope-room, .envelope-scripts, .envelope-initials, .envelope-remark').forEach(input => {
+                input.addEventListener('change', function() {
+                    console.log(`[ENVELOPE INPUT] Change detected on ${this.className}`);
+                    updateEnvelopeJSON.call(this, {target: this});
+                });
+                input.addEventListener('blur', function() {
+                    console.log(`[ENVELOPE INPUT] Blur detected on ${this.className}`);
+                    updateEnvelopeJSON.call(this, {target: this});
+                });
+                input.addEventListener('input', function() {
+                    console.log(`[ENVELOPE INPUT] Input detected on ${this.className}`);
+                    updateEnvelopeJSON.call(this, {target: this});
+                });
+            });
         }
-        
-        // Get the envelope row
-        const row = input.closest('.envelope-row');
-        const roomSelect = row.querySelector('.envelope-room');
-        const roomName = roomSelect.options[roomSelect.selectedIndex]?.text || '';
-        
-        // Update envelope data
-        const envelopeKey = `envelope_${envelopeNum}`;
-        envelopeStructure.envelopes[envelopeKey] = {
-            'inspection_room': roomName,  // Store room name for display
-            'inspection_room_id': roomSelect.value,  // Store room id for reference
-            'scripts': row.querySelector('.envelope-scripts').value || '',
-            'inspector_initials': row.querySelector('.envelope-initials').value,
-            'remark': row.querySelector('.envelope-remark').value
-        };
-        
-        // Update hidden field
-        jsonField.value = JSON.stringify(envelopeStructure);
 
-        // --- NEW: Calculate and display totals ---
-        // const row = event.target.closest('.envelope-row');
+        function updateEnvelopeJSON(event) {
+            // ... (updateEnvelopeJSON function logic - unchanged) ...
+            const input = event.target;
+            const envelopeNum = input.dataset.envelopeNum;
+            const jsonFieldId = input.dataset.jsonField;
+            
+            console.log(`[UPDATE ENVELOPE] Processing envelope ${envelopeNum}, field: ${jsonFieldId}`);
+            
+            const jsonField = document.getElementById(jsonFieldId);
+            if (!jsonField) {
+                console.error(`[UPDATE ENVELOPE] ❌ JSON field not found: ${jsonFieldId}`);
+                return;
+            }
 
-        const container = row.closest('.envelope-rows');
-        calculateTotals(container);
+            // Get current JSON
+            let envelopeStructure = {};
+            try {
+                envelopeStructure = JSON.parse(jsonField.value);
+                console.log(`[UPDATE ENVELOPE] ✅ Current structure parsed`);
+            } catch (e) {
+                console.error('Error parsing JSON:', e);
+                return;
+            }
 
+            // Get the envelope row
+            const row = input.closest('.envelope-row');
+            const roomSelect = row.querySelector('.envelope-room');
+            const roomName = roomSelect.options[roomSelect.selectedIndex]?.text || '';
+
+            // Update envelope data
+            const envelopeKey = `envelope_${envelopeNum}`;
+            const updatedData = {
+                'inspection_room': roomName,
+                'inspection_room_id': roomSelect.value,
+                'scripts': row.querySelector('.envelope-scripts').value || '',
+                'inspector_initials': row.querySelector('.envelope-initials').value,
+                'remark': row.querySelector('.envelope-remark').value
+            };
+            
+            envelopeStructure.envelopes[envelopeKey] = updatedData;
+            
+            console.log(`[UPDATE ENVELOPE] Updated ${envelopeKey}:`, updatedData);
+
+            // Update hidden field
+            jsonField.value = JSON.stringify(envelopeStructure);
+            console.log(`[UPDATE ENVELOPE] ✅ Hidden field updated with new data`);
+
+            // Calculate and display totals
+            const container = row.closest('.envelope-rows');
+            calculateTotals(container);
         }
 
 
         // Function to calculate and display totals
         function calculateTotals(container) {
-        let totalScripts = 0;
-        let totalEnvelopes = 0;
-        
-        // Find all script inputs and count rows
-        container.querySelectorAll('.envelope-row').forEach(row => {
-            totalEnvelopes += 1;
-            const scriptInput = row.querySelector('.envelope-scripts');
-            const scripts = parseInt(scriptInput.value) || 0;
-            totalScripts += scripts;
-        });
-        
-        // Update the displays
-        container.closest('td').querySelector('.total-envelopes-display').textContent = totalEnvelopes;
-        container.closest('td').querySelector('.total-scripts-display').textContent = totalScripts;
-        
-        // Update the hidden fields for final form submission (optional but recommended)
-        // NOTE: This relies on the structure being inside the form-row
-        const formContainer = container.closest('tr') || container.closest('.session-details');
-        if (formContainer) {
-            // Look for the corresponding hidden fields within this form context
-            const numEnvelopesInput = formContainer.querySelector('input[name*="-num_envelopes"]');
-            const totalScriptsInput = formContainer.querySelector('input[name*="-total_scripts"]');
-            
-            if (numEnvelopesInput) numEnvelopesInput.value = totalEnvelopes;
-            if (totalScriptsInput) totalScriptsInput.value = totalScripts;
-        }
-        }
+            let totalScripts = 0;
+            let totalEnvelopes = 0;
 
-    // end of totals calculation
+            // Find all script inputs and count rows
+            container.querySelectorAll('.envelope-row').forEach(row => {
+                totalEnvelopes += 1;
+                const scriptInput = row.querySelector('.envelope-scripts');
+                const scripts = parseInt(scriptInput.value) || 0;
+                totalScripts += scripts;
+            });
 
-        
-
-
-    function handleSessionComplete(event) {
-    const button = event.currentTarget;
-    const spinner = button.querySelector('.spinner-border');
-    
-    // Disable button and show spinner
-    button.disabled = true;
-    spinner.classList.remove('d-none');
-    
-    // 1. Get the JSON data
-    const jsonFieldId = button.dataset.jsonField;
-    const jsonField = document.getElementById(jsonFieldId);
-    if (!jsonField || !jsonField.value) {
-        alert('Error: No envelope data found.');
-        button.disabled = false;
-        spinner.classList.add('d-none');
-        return;
-    }
-    const envelopeData = JSON.parse(jsonField.value);
-    
-    // 2. Extract context data from hidden fields
-    const formContainer = button.closest('tr') || button.closest('.session-details');
-    
-    // Use the name attribute to find the correct hidden fields within the scope
-    const sessionInput = formContainer.querySelector('input[name*="-subject_session"]');
-    const centerInput = formContainer.querySelector('input[name*="-exam_center"]');
-
-    if (!sessionInput || !centerInput) {
-        alert('Error: Missing context IDs (Center or Session).');
-        button.disabled = false;
-        spinner.classList.add('d-none');
-        return;
-    }
-
-    const sessionId = sessionInput.value;
-    const centerId = centerInput.value;
-    const inspectionCenterId = '{{ inspection_center.id }}'; // Inherit from template context
-
-    // 3. Prepare payload
-    const payload = {
-        inspection_center_id: inspectionCenterId,
-        center_registration_id: centerId,
-        subject_session_id: sessionId || null, // Handle non-session subjects
-        envelope_data: JSON.stringify(envelopeData)
-    };
-    
-    // 4. AJAX Call
-    fetch('{% url "pairing:create_or_update_pairing_session" %}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken')
-        },
-        body: JSON.stringify(payload)
-    })
-    .then(response => response.json())
-    .then(data => {
-        spinner.classList.add('d-none');
-        
-        if (data.success) {
-            alert('Session details saved successfully! Session ID: ' + data.pairing_session_id);
-            
-            // 5. Update UI Status Badge
-            const statusBadgeId = `status-${centerId}-${sessionId}`;
-            const statusBadge = document.getElementById(statusBadgeId);
-            
-            if (statusBadge) {
-                statusBadge.textContent = 'Completed';
-                statusBadge.classList.remove('bg-danger');
-                statusBadge.classList.add('bg-success');
-                button.disabled = true; // Keep button disabled after successful completion
-                button.textContent = 'Saved!';
-            } else {
-                button.disabled = false; // Re-enable if badge is missing
-                button.textContent = 'Completed & Saved!';
+            // Update the displays - find the nearest form-totals section
+            const formTotals = container.nextElementSibling;
+            if (formTotals && formTotals.classList.contains('form-totals')) {
+                formTotals.querySelector('.total-envelopes-display').textContent = totalEnvelopes;
+                formTotals.querySelector('.total-scripts-display').textContent = totalScripts;
             }
-        } else {
-            alert('Submission Error: ' + data.error);
-            button.disabled = false;
-            spinner.classList.add('d-none');
+
+            // Update the hidden fields for final form submission
+            const formContainer = container.closest('tr') || container.closest('.session-details');
+            if (formContainer) {
+                const numEnvelopesInput = formContainer.querySelector('input[name*="-num_envelopes"]');
+                const totalScriptsInput = formContainer.querySelector('input[name*="-total_scripts"]');
+
+                if (numEnvelopesInput) numEnvelopesInput.value = totalEnvelopes;
+                if (totalScriptsInput) totalScriptsInput.value = totalScripts;
+            }
         }
-    })
-    .catch(error => {
-        alert('Network Error: ' + error);
-        button.disabled = false;
-        spinner.classList.add('d-none');
-    });
-}
+
+        // end of totals calculation
 
 
 
 
+        function handleSessionComplete(event) {
+            const button = event.currentTarget;
+            const spinner = button.querySelector('.spinner-border');
 
+            // Disable button and show spinner
+            button.disabled = true;
+            spinner.classList.remove('d-none');
 
+            // 1. Get the JSON data
+            const jsonFieldId = button.dataset.jsonField;
+            console.log(`[SESSION COMPLETE] Attempting to find JSON field: ${jsonFieldId}`);
+            
+            const jsonField = document.getElementById(jsonFieldId);
+            if (!jsonField) {
+                console.error(`[SESSION COMPLETE] ❌ Hidden field not found: ${jsonFieldId}`);
+                alert('Error: Hidden field not found. Please refresh and try again.');
+                button.disabled = false;
+                spinner.classList.add('d-none');
+                return;
+            }
 
+            const jsonValue = jsonField.value;
+            console.log(`[SESSION COMPLETE] JSON field value length: ${jsonValue ? jsonValue.length : 0} chars`);
+            
+            if (!jsonValue) {
+                console.error(`[SESSION COMPLETE] ❌ No envelope data found in field`);
+                alert('Error: No envelope data found. Please ensure you have filled in at least one envelope.');
+                button.disabled = false;
+                spinner.classList.add('d-none');
+                return;
+            }
 
+            // Validate JSON structure
+            let envelopeData;
+            try {
+                envelopeData = JSON.parse(jsonValue);
+                console.log(`[SESSION COMPLETE] ✅ JSON parsed successfully`);
+                console.log(`[SESSION COMPLETE] Envelope count: ${Object.keys(envelopeData.envelopes || {}).length}`);
+            } catch (e) {
+                console.error(`[SESSION COMPLETE] ❌ Invalid JSON: ${e.message}`);
+                alert('Error: Invalid envelope data format. Please refresh and try again.');
+                button.disabled = false;
+                spinner.classList.add('d-none');
+                return;
+            }
 
+            // 2. Extract context data from hidden fields
+            const formContainer = button.closest('tr') || button.closest('.session-details');
+            if (!formContainer) {
+                console.error(`[SESSION COMPLETE] ❌ Form container not found`);
+                alert('Error: Form context not found.');
+                button.disabled = false;
+                spinner.classList.add('d-none');
+                return;
+            }
 
+            // Use the name attribute to find the correct hidden fields within the scope
+            const sessionInput = formContainer.querySelector('input[name*="-subject_session"]');
+            const centerInput = formContainer.querySelector('input[name*="-exam_center"]');
+            const subjectInput = formContainer.querySelector('input[name*="-subject"]');
+            const examClassInput = formContainer.querySelector('input[name*="-exam_class"]');
+            const numEnvelopesInput = formContainer.querySelector('input[name*="-num_envelopes"]');
 
-    // Form submission
-    form.addEventListener('submit', function(e) {
-        // ... (Form submission logic - unchanged) ...
-        console.log("[FORM SUBMIT] Form submission started");
-        console.log("[FORM SUBMIT] Copying envelope JSON to form fields...");
-        
-        // Copy envelope JSON data from custom hidden fields to the actual form fields
-        const envelopesData = document.querySelectorAll('.envelopes-data');
-        console.log(`[FORM SUBMIT] Found ${envelopesData.length} envelope data fields`);
-        
-        envelopesData.forEach((field, idx) => {
-            if (field.value) {
-                console.log(`[FORM SUBMIT] Processing envelope field ${idx}: ${field.id}`);
-                console.log(`[FORM SUBMIT] Envelope JSON length: ${field.value.length} chars`);
-                
-                // Extract the ID pattern from the custom field name/id
-                const fieldId = field.id;
-                
-                // For non-session forms: envelopes_json_{{ forloop.counter }}
-                // For session forms: envelopes_json_{{ center.id }}_{{ session.id }}
-                
-                // Try to match by looking for the form that should contain this envelope data
-                const formIndex = fieldId.match(/envelopes_json_(\d+)(?:_|$)/);
-                console.log(`[FORM SUBMIT] Field ${fieldId} matched form index: ${formIndex ? formIndex[1] : 'none'}`);
-                
-                if (formIndex && formIndex[1]) {
-                    const idx = parseInt(formIndex[1]) - 1; // Convert 1-based to 0-based
-                    const envelopesField = document.querySelector(`input[name="form-${idx}-envelopes_inspected"]`);
-                    const numEnvelopesField = document.querySelector(`input[name="form-${idx}-num_envelopes"]`);
+            console.log(`[SESSION COMPLETE] Hidden field search results:`);
+            console.log(`  - sessionInput: ${sessionInput ? sessionInput.value : 'NOT FOUND'}`);
+            console.log(`  - centerInput: ${centerInput ? centerInput.value : 'NOT FOUND'}`);
+            console.log(`  - subjectInput: ${subjectInput ? subjectInput.value : 'NOT FOUND'}`);
+            console.log(`  - examClassInput: ${examClassInput ? examClassInput.value : 'NOT FOUND'}`);
+            console.log(`  - numEnvelopesInput: ${numEnvelopesInput ? numEnvelopesInput.value : 'NOT FOUND'}`);
+
+            if (!centerInput || !subjectInput || !examClassInput) {
+                console.error(`[SESSION COMPLETE] ❌ Missing critical fields: center=${!!centerInput}, subject=${!!subjectInput}, examClass=${!!examClassInput}`);
+                alert('Error: Missing context IDs (Center, Subject, or Exam Class).');
+                button.disabled = false;
+                spinner.classList.add('d-none');
+                return;
+            }
+
+            const sessionId = sessionInput ? sessionInput.value : null;
+            const centerId = centerInput.value;
+            const subjectId = subjectInput.value;
+            const examClassId = examClassInput.value;
+            const numEnvelopes = numEnvelopesInput ? numEnvelopesInput.value : 0;
+            const inspectionCenterId = '{{ inspection_center.id }}';
+
+            console.log(`[SESSION COMPLETE] Context: centerId=${centerId}, sessionId=${sessionId}, numEnvelopes=${numEnvelopes}`);
+
+            // 3. Prepare payload (FormData to handle standard POST request structure expected by backend)
+            const formData = new FormData();
+            formData.append('inspection_center_id', inspectionCenterId);
+            formData.append('center_registration_id', centerId);
+            formData.append('subject_id', subjectId);
+            formData.append('exam_class_id', examClassId);
+            if (sessionId) {
+                formData.append('subject_session_id', sessionId);
+            }
+            formData.append('num_envelopes', numEnvelopes);
+            
+            // CRITICAL: Convert envelope dict to list for backend
+            // Backend expects: [{"inspection_room": "...", "scripts": "2", ...}, ...]
+            // Frontend has: {"envelope_1": {...}, "envelope_2": {...}}
+            let envelopesArray = [];
+            if (envelopeData && envelopeData.envelopes) {
+                const envelopesDict = envelopeData.envelopes;
+                if (typeof envelopesDict === 'object') {
+                    envelopesArray = Object.keys(envelopesDict)
+                        .sort((a, b) => {
+                            // Sort envelope_1, envelope_2, etc. properly
+                            const numA = parseInt(a.split('_')[1]);
+                            const numB = parseInt(b.split('_')[1]);
+                            return numA - numB;
+                        })
+                        .map(key => envelopesDict[key]);
+                }
+            }
+            
+            console.log(`[SESSION COMPLETE] Envelopes array for backend:`, envelopesArray);
+            formData.append('envelopes', JSON.stringify({"envelopes": envelopesArray}));
+
+            // 4. AJAX Call
+            const ajaxUrl = '{% url "pairing:create_or_update_pairing_session" %}';
+            console.log(`[SESSION COMPLETE] AJAX URL: ${ajaxUrl}`);
+            console.log(`[SESSION COMPLETE] Sending AJAX request...`);
+            console.log(`[SESSION COMPLETE] FormData contents:`);
+            for (let [key, value] of formData.entries()) {
+                console.log(`  - ${key}: ${value.substring ? value.substring(0, 100) : value}`);
+            }
+            
+            fetch(ajaxUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: formData
+            })
+                .then(response => {
+                    console.log(`[SESSION COMPLETE] Response status: ${response.status}`);
+                    console.log(`[SESSION COMPLETE] Response headers:`, {
+                        'content-type': response.headers.get('content-type'),
+                        'content-length': response.headers.get('content-length')
+                    });
                     
-                    console.log(`[FORM SUBMIT] Form index ${idx}: Found envelopes field? ${!!envelopesField}, num_envelopes field? ${!!numEnvelopesField}`);
-                    
-                    if (envelopesField) {
-                        envelopesField.value = field.value;
-                        console.log(`[FORM SUBMIT] Form ${idx}: ✅ Copied envelope JSON (${field.value.length} chars)`);
+                    if (!response.ok) {
+                        // Capture the error response
+                        return response.text().then(text => {
+                            console.error(`[SESSION COMPLETE] ❌ HTTP Error ${response.status}`);
+                            console.error(`[SESSION COMPLETE] Response body (first 500 chars):\n${text.substring(0, 500)}`);
+                            throw new Error(`HTTP ${response.status}: Server returned an error`);
+                        });
                     }
                     
-                    // Also populate num_envelopes from the JSON structure
-                    if (numEnvelopesField && field.value) {
-                        try {
-                            const envelopeData = JSON.parse(field.value);
-                            if (envelopeData.number_of_envelopes) {
-                                numEnvelopesField.value = envelopeData.number_of_envelopes;
-                                console.log(`[FORM SUBMIT] Form ${idx}: ✅ Set num_envelopes to ${envelopeData.number_of_envelopes}`);
+                    // Try to parse as JSON
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        return response.json();
+                    } else {
+                        // If not JSON, get text and try to parse it
+                        return response.text().then(text => {
+                            console.error(`[SESSION COMPLETE] ⚠️ Response is not JSON`);
+                            console.error(`[SESSION COMPLETE] Content-Type: ${contentType}`);
+                            console.error(`[SESSION COMPLETE] Response text: ${text.substring(0, 200)}`);
+                            throw new Error('Response is not valid JSON');
+                        });
+                    }
+                })
+                .then(data => {
+                    spinner.classList.add('d-none');
+                    console.log(`[SESSION COMPLETE] Response data:`, data);
+
+                    if (data.success) {
+                        console.log(`[SESSION COMPLETE] ✅ SUCCESS - Pairing session ID: ${data.pairing_session_id}`);
+                        alert('Session details saved successfully! Session ID: ' + data.pairing_session_id);
+
+                        // 5. Update UI Status Badge
+                        let statusBadgeId;
+                        if (sessionId) {
+                            statusBadgeId = `status-${centerId}-${sessionId}`;
+                        } else {
+                            statusBadgeId = `status-${centerId}`;
+                        }
+
+                        const statusBadge = document.getElementById(statusBadgeId);
+                        if (statusBadge) {
+                            statusBadge.textContent = 'Completed';
+                            statusBadge.classList.remove('bg-danger');
+                            statusBadge.classList.add('bg-success');
+                        }
+
+                        button.disabled = true;
+                        button.textContent = 'Saved!';
+                        button.classList.remove('btn-success');
+                        button.classList.add('btn-secondary');
+
+                    } else {
+                        console.error(`[SESSION COMPLETE] ❌ Backend error: ${data.error}`);
+                        alert('Submission Error: ' + (data.error || 'Unknown error'));
+                        button.disabled = false;
+                        spinner.classList.add('d-none');
+                    }
+                })
+                .catch(error => {
+                    console.error(`[SESSION COMPLETE] ❌ Network/Parse error:`, error.message);
+                    alert('Error: ' + error.message);
+                    button.disabled = false;
+                    spinner.classList.add('d-none');
+                });
+        }
+
+
+
+
+
+
+
+
+
+
+
+        // Form submission
+        form.addEventListener('submit', function (e) {
+            // ... (Form submission logic - unchanged) ...
+            console.log("[FORM SUBMIT] Form submission started");
+            console.log("[FORM SUBMIT] Copying envelope JSON to form fields...");
+
+            // Copy envelope JSON data from custom hidden fields to the actual form fields
+            const envelopesData = document.querySelectorAll('.envelopes-data');
+            console.log(`[FORM SUBMIT] Found ${envelopesData.length} envelope data fields`);
+
+            envelopesData.forEach((field, idx) => {
+                if (field.value) {
+                    console.log(`[FORM SUBMIT] Processing envelope field ${idx}: ${field.id}`);
+                    console.log(`[FORM SUBMIT] Envelope JSON length: ${field.value.length} chars`);
+
+                    // Extract the ID pattern from the custom field name/id
+                    const fieldId = field.id;
+
+                    // For non-session forms: envelopes_json_{{ forloop.counter }}
+                    // For session forms: envelopes_json_{{ center.id }}_{{ session.id }}
+
+                    // Try to match by looking for the form that should contain this envelope data
+                    const formIndex = fieldId.match(/envelopes_json_(\d+)(?:_|$)/);
+                    console.log(`[FORM SUBMIT] Field ${fieldId} matched form index: ${formIndex ? formIndex[1] : 'none'}`);
+
+                    if (formIndex && formIndex[1]) {
+                        const idx = parseInt(formIndex[1]) - 1; // Convert 1-based to 0-based
+                        const envelopesField = document.querySelector(`input[name="form-${idx}-envelopes_inspected"]`);
+                        const numEnvelopesField = document.querySelector(`input[name="form-${idx}-num_envelopes"]`);
+
+                        console.log(`[FORM SUBMIT] Form index ${idx}: Found envelopes field? ${!!envelopesField}, num_envelopes field? ${!!numEnvelopesField}`);
+
+                        if (envelopesField) {
+                            envelopesField.value = field.value;
+                            console.log(`[FORM SUBMIT] Form ${idx}: ✅ Copied envelope JSON (${field.value.length} chars)`);
+                        }
+
+                        // Also populate num_envelopes from the JSON structure
+                        if (numEnvelopesField && field.value) {
+                            try {
+                                const envelopeData = JSON.parse(field.value);
+                                if (envelopeData.number_of_envelopes) {
+                                    numEnvelopesField.value = envelopeData.number_of_envelopes;
+                                    console.log(`[FORM SUBMIT] Form ${idx}: ✅ Set num_envelopes to ${envelopeData.number_of_envelopes}`);
+                                }
+                            } catch (e) {
+                                console.error(`[FORM SUBMIT] Error parsing envelope JSON:`, e);
                             }
-                        } catch (e) {
-                            console.error(`[FORM SUBMIT] Error parsing envelope JSON:`, e);
                         }
                     }
+                } else {
+                    console.log(`[FORM SUBMIT] Field ${idx} (${field.id}): Empty - skipping`);
                 }
-            } else {
-                console.log(`[FORM SUBMIT] Field ${idx} (${field.id}): Empty - skipping`);
-            }
+            });
+
+            console.log("[FORM SUBMIT] All envelope data copied, form ready to submit");
         });
-        
-        console.log("[FORM SUBMIT] All envelope data copied, form ready to submit");
-    });
 
-    // --- NEW LOGIC TO TOGGLE SESSION DETAILS ---
-    const sessionToggles = document.querySelectorAll('.session-toggle');
-    
-    sessionToggles.forEach(button => {
-        button.addEventListener('click', function() {
-            const centerId = this.dataset.center;
-            const sessionId = this.dataset.sessionId;
-            
-            // The target ID format is: id="session-{{ center.id }}-{{ form.initial.subject_session.id }}"
-            const targetId = `session-${centerId}-${sessionId}`;
-            const sessionDetail = document.getElementById(targetId);
-            
-            if (sessionDetail) {
-                // Toggle the Bootstrap 'd-none' class to show/hide the details
-                sessionDetail.classList.toggle('d-none');
-                
-                // Optional: Toggle the 'active' class for visual feedback on the button
-                this.classList.toggle('active');
-            }
+        // --- NEW LOGIC TO TOGGLE SESSION DETAILS ---
+        const sessionToggles = document.querySelectorAll('.session-toggle');
+
+        sessionToggles.forEach(button => {
+            button.addEventListener('click', function () {
+                const centerId = this.dataset.center;
+                const sessionId = this.dataset.sessionId;
+
+                // The target ID format is: id="session-{{ center.id }}-{{ form.initial.subject_session.id }}"
+                const targetId = `session-${centerId}-${sessionId}`;
+                const sessionDetail = document.getElementById(targetId);
+
+                if (sessionDetail) {
+                    // Toggle the Bootstrap 'd-none' class to show/hide the details
+                    sessionDetail.classList.toggle('d-none');
+
+                    // Optional: Toggle the 'active' class for visual feedback on the button
+                    this.classList.toggle('active');
+                }
+            });
+        });
+        // --------------------------------------------
+
+        // Submit button handling
+        const submitButton = document.getElementById('submitButton');
+        const buttonText = submitButton.querySelector('.button-text');
+        const spinner = submitButton.querySelector('.spinner-border');
+
+        form.addEventListener('submit', function (e) {
+            submitButton.disabled = true;
+            buttonText.textContent = 'Submitting...';
+            spinner.classList.remove('d-none');
         });
     });
-    // --------------------------------------------
-
-    // Submit button handling
-    const submitButton = document.getElementById('submitButton');
-    const buttonText = submitButton.querySelector('.button-text');
-    const spinner = submitButton.querySelector('.spinner-border');
-
-    form.addEventListener('submit', function(e) {
-        submitButton.disabled = true;
-        buttonText.textContent = 'Submitting...';
-        spinner.classList.remove('d-none');
-    });
-});
 </script>
 {% endblock %}
-
-
-
-
