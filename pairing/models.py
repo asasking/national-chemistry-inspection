@@ -36,7 +36,9 @@ class PairingSession(models.Model):
         null=True
     )
     exam_year = models.PositiveIntegerField(
-        default=2025
+        default=2025,
+        blank=False,
+        null=False
     )
 
 
@@ -72,13 +74,13 @@ class PairingSession(models.Model):
         constraints = [
             # Case 1: subject_session IS NULL
             models.UniqueConstraint(
-                fields=["exam_center", "subject", "exam_class", "exam_year"],
+                fields=["exam_center", "subject", "exam_class", "inspection_center", "exam_year"],
                 condition=Q(subject_session__isnull=True),
                 name="unique_pairing_without_session"
             ),
             # Case 2: subject_session IS NOT NULL
             models.UniqueConstraint(
-                fields=["exam_center", "subject", "subject_session", "exam_class", "exam_year"],
+                fields=["exam_center", "subject", "subject_session", "exam_class", "inspection_center", "exam_year"],
                 condition=Q(subject_session__isnull=False),
                 name="unique_pairing_with_session"
             ),

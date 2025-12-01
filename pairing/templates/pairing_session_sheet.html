@@ -512,7 +512,10 @@
                     </div>
                     <button type="button" 
                             class="btn btn-success complete-session-btn"
-                            data-json-field="${hiddenFieldId}">
+                            data-json-field="${hiddenFieldId}"
+                            data-session-id="${sessionId || ''}"
+                            data-center-reg-id="${centerRegId}"
+                            >
                         Complete & Save Session
                         <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
                     </button>
@@ -742,6 +745,9 @@
         function handleSessionComplete(event) {
             const button = event.currentTarget;
             const spinner = button.querySelector('.spinner-border');
+            const sessionId = button.dataset.sessionId || null;
+            //const centerId = button.dataset.centerRegId;
+
 
             // Disable button and show spinner
             button.disabled = true;
@@ -802,12 +808,7 @@
             const examClassInput = formContainer.querySelector('input[name*="-exam_class"]');
             const numEnvelopesInput = formContainer.querySelector('input[name*="-num_envelopes"]');
 
-            console.log(`[SESSION COMPLETE] Hidden field search results:`);
-            console.log(`  - sessionInput: ${sessionInput ? sessionInput.value : 'NOT FOUND'}`);
-            console.log(`  - centerInput: ${centerInput ? centerInput.value : 'NOT FOUND'}`);
-            console.log(`  - subjectInput: ${subjectInput ? subjectInput.value : 'NOT FOUND'}`);
-            console.log(`  - examClassInput: ${examClassInput ? examClassInput.value : 'NOT FOUND'}`);
-            console.log(`  - numEnvelopesInput: ${numEnvelopesInput ? numEnvelopesInput.value : 'NOT FOUND'}`);
+            
 
             if (!centerInput || !subjectInput || !examClassInput) {
                 console.error(`[SESSION COMPLETE] ❌ Missing critical fields: center=${!!centerInput}, subject=${!!subjectInput}, examClass=${!!examClassInput}`);
@@ -817,7 +818,9 @@
                 return;
             }
 
-            const sessionId = sessionInput ? sessionInput.value : null;
+            // comment these two lines to use dataset values instead
+
+            // const sessionId = sessionInput ? sessionInput.value : null;
             const centerId = centerInput.value;
             const subjectId = subjectInput.value;
             const examClassId = examClassInput.value;
