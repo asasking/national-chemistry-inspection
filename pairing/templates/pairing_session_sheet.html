@@ -968,6 +968,16 @@
                 spinner.classList.add('d-none');
                 return;
             }
+            
+            // CRITICAL: Find the trigger element (envelope number input) to access stored original num_envelopes
+            const formContainer = button.closest('tr') || button.closest('.session-details');
+            let triggerElement = null;
+            if (formContainer) {
+                triggerElement = formContainer.querySelector('input.envelope-trigger');
+            }
+            if (!triggerElement) {
+                console.warn(`[SESSION COMPLETE] ⚠️ Could not find trigger element, original num_envelopes may not be preserved`);
+            }
 
             const jsonValue = jsonField.value;
 
@@ -991,7 +1001,6 @@
                 return;
             }
 
-            const formContainer = button.closest('tr') || button.closest('.session-details');
             if (!formContainer) {
                 console.error(`Form container not found`);
                 alert('Error: Form context not found.');
