@@ -653,6 +653,8 @@
             });
         }
 
+
+        
         function updateEnvelopeJSON(event) {
             // ... (updateEnvelopeJSON function logic - unchanged) ...
             const input = event.target;
@@ -689,7 +691,8 @@
                 'inspection_room_id': roomSelect.value,
                 'scripts': row.querySelector('.envelope-scripts').value || '',
                 'inspector_initials': row.querySelector('.envelope-initials').value,
-                'remark': row.querySelector('.envelope-remark').value
+                'remark': row.querySelector('.envelope-remark').value,
+                'envelope_key': `envelope-${envelopeNum}`
             };
             
             envelopeStructure.envelopes[envelopeKey] = updatedData;
