@@ -532,6 +532,10 @@
             triggerElement.value = pairingSession.num_envelopes;
             triggerElement.title = "Session already initiated. Number of envelopes is locked.";
             triggerElement.parentElement.classList.add('envelope-num-input-locked');
+            
+            // CRITICAL: Store the original num_envelopes on the trigger element so it's available during submission
+            triggerElement.dataset.originalNumEnvelopes = pairingSession.num_envelopes;
+            console.log(`[RENDER EXISTING] ✅ Stored original num_envelopes: ${pairingSession.num_envelopes}`);
 
             // Get container for envelopes
             let containerId;
@@ -1013,7 +1017,20 @@
             const centerId = centerInput.value;
             const subjectId = subjectInput.value;
             const examClassId = examClassInput.value;
-            const numEnvelopes = numEnvelopesInput ? numEnvelopesInput.value : 0;
+            
+            // CRITICAL: Use the original num_envelopes if this is an existing session (stored in data attribute)
+            // Otherwise use the value from the input field (for new sessions)
+            let numEnvelopes;
+            if (button.dataset.sessionId && triggerElement.dataset.originalNumEnvelopes) {
+                // Existing session - use the stored original value
+                numEnvelopes = triggerElement.dataset.originalNumEnvelopes;
+                console.log(`[SESSION COMPLETE] ✅ Using ORIGINAL num_envelopes from existing session: ${numEnvelopes}`);
+            } else {
+                // New session - use the value from the input
+                numEnvelopes = numEnvelopesInput ? numEnvelopesInput.value : 0;
+                console.log(`[SESSION COMPLETE] Using num_envelopes from input: ${numEnvelopes}`);
+            }
+            
             const inspectionCenterId = '{{ inspection_center.id }}';
 
             const formData = new FormData();
