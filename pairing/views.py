@@ -464,11 +464,141 @@ def handle_pairing(request):
 
 
 
+def get_existing_pairing_session(request):
+    """
+    AJAX GET endpoint to retrieve an existing pairing session.
+    Used to load previously saved data for collaborative multi-user filling.
+    
+    Query params:
+    - inspection_center_id: int
+    - center_registration_id: int (exam_center)
+    - subject_id: int
+    - exam_class_id: int
+    - exam_year: int
+    - subject_session_id: int (optional - null for standalone subjects)
+    
+    Response:
+    {
+        'exists': bool,
+        'pairing_session': {
+            'id': int,
+            'num_envelopes': int,
+            'envelopes_inspected': {...},
+            'total_scripts': int,
+            'filled_envelopes': ['envelope_1', 'envelope_3'],  # which are complete
+            'pending_envelopes': ['envelope_2', 'envelope_4']   # which are empty
+        }
+    }
+    """
+    print("\n" + "="*80)
+    print("[GET SESSION] Attempting to retrieve existing pairing session")
+    
+    inspection_center_id = request.GET.get("inspection_center_id")
+    center_registration_id = request.GET.get("center_registration_id")
+    subject_id = request.GET.get("subject_id")
+    exam_class_id = request.GET.get("exam_class_id")
+    exam_year = request.GET.get("exam_year", 2025)
+    subject_session_id = request.GET.get("subject_session_id")  # optional
+    
+    print(f"[GET SESSION] Params: center_reg={center_registration_id}, subject={subject_id}, session={subject_session_id}")
+    
+    try:
+        # Validate required IDs
+        if not all([inspection_center_id, center_registration_id, subject_id, exam_class_id]):
+            print("[GET SESSION] ❌ Missing required parameters")
+            return JsonResponse({'exists': False})
+        
+        # Resolve foreign keys
+        exam_center = get_object_or_404(CenterRegistration, id=center_registration_id)
+        subject = get_object_or_404(Subject, id=subject_id)
+        exam_class = get_object_or_404(ExamClass, id=exam_class_id)
+        inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+        
+        # Build query based on whether it's a session-based or standalone subject
+        if subject_session_id:
+            # Session-based subject
+            subject_session = Session.objects.filter(id=subject_session_id).first()
+            if not subject_session:
+                print(f"[GET SESSION] ⚠️ Session {subject_session_id} not found")
+                return JsonResponse({'exists': False})
+            
+            pairing_session = PairingSession.objects.filter(
+                exam_center=exam_center,
+                subject=subject,
+                subject_session=subject_session,
+                exam_class=exam_class,
+                exam_year=exam_year,
+                inspection_center=inspection_center
+            ).first()
+            print(f"[GET SESSION] Query: with session_id={subject_session_id}")
+        else:
+            # Standalone subject
+            pairing_session = PairingSession.objects.filter(
+                exam_center=exam_center,
+                subject=subject,
+                subject_session=None,
+                exam_class=exam_class,
+                exam_year=exam_year,
+                inspection_center=inspection_center
+            ).first()
+            print(f"[GET SESSION] Query: standalone (no session)")
+        
+        if not pairing_session:
+            print("[GET SESSION] ℹ️ No existing session found")
+            return JsonResponse({'exists': False})
+        
+        print(f"[GET SESSION] ✅ Found existing session ID: {pairing_session.id}")
+        
+        # Analyze filled vs pending envelopes
+        envelopes_data = pairing_session.envelopes_inspected or {'envelopes': {}}
+        envelopes = envelopes_data.get('envelopes', {})
+        
+        filled_envelopes = []
+        pending_envelopes = []
+        
+        for envelope_key, envelope_data in envelopes.items():
+            # An envelope is considered "filled" if it has scripts and inspector initials
+            if isinstance(envelope_data, dict):
+                scripts = envelope_data.get('scripts', '')
+                initials = envelope_data.get('inspector_initials', '')
+                if scripts and initials:  # both required to mark as filled
+                    filled_envelopes.append(envelope_key)
+                else:
+                    pending_envelopes.append(envelope_key)
+        
+        print(f"[GET SESSION] Filled: {len(filled_envelopes)}, Pending: {len(pending_envelopes)}")
+        
+        response = {
+            'exists': True,
+            'pairing_session': {
+                'id': pairing_session.id,
+                'num_envelopes': pairing_session.num_envelopes,
+                'envelopes_inspected': envelopes_data,
+                'total_scripts': pairing_session.total_scripts,
+                'filled_envelopes': filled_envelopes,
+                'pending_envelopes': pending_envelopes,
+            }
+        }
+        print(f"[GET SESSION] ✅ Response prepared")
+        print("="*80 + "\n")
+        return JsonResponse(response)
+    
+    except Exception as e:
+        print(f"[GET SESSION] ❌ Error: {str(e)}")
+        print("="*80 + "\n")
+        return JsonResponse({'error': str(e), 'exists': False}, status=500)
+
+
 @require_http_methods(['GET', 'POST'])
 def create_or_update_pairing_session(request):
     """
     AJAX endpoint to create or update a PairingSession.
     Handles subjects with and without subject_session.
+    
+    NEW BEHAVIOR: Merges envelope data instead of replacing it.
+    - If session exists, only new/modified envelopes are added
+    - Existing completed envelopes are preserved
+    - total_scripts is recalculated from all envelopes (old + new)
     """
 
     if request.method == "GET":
@@ -514,6 +644,14 @@ def create_or_update_pairing_session(request):
         print("[PAIRING AJAX POST] ❌ ERROR: Number of envelopes is required")
         print("="*80 + "\n")
         return JsonResponse({"error": "Number of envelopes is required"}, status=400)
+    
+    # Convert num_envelopes to int
+    try:
+        num_envelopes = int(num_envelopes)
+    except (ValueError, TypeError):
+        print("[PAIRING AJAX POST] ❌ ERROR: Number of envelopes must be an integer")
+        print("="*80 + "\n")
+        return JsonResponse({"error": "Number of envelopes must be an integer"}, status=400)
 
     # Validate all required IDs are present
     if not all([inspection_center_id, exam_center_id, subject_id, exam_class_id]):
@@ -596,24 +734,84 @@ def create_or_update_pairing_session(request):
                 envelopes_data = []
                 print(f"[PAIRING AJAX POST] ⚠️ Unexpected structure, using empty list")
 
-            # --- CRITICAL ADDITION: Calculate total scripts ---
+            # --- CRITICAL: MERGE LOGIC FOR COLLABORATIVE FILLING ---
+            print("[PAIRING AJAX POST] ⚠️ MERGE MODE: Merging with existing envelopes")
+            
+            # Get existing envelopes
+            existing_envelopes = pairing_session.envelopes_inspected or {'envelopes': {}}
+            if isinstance(existing_envelopes, dict) and 'envelopes' in existing_envelopes:
+                existing_envelopes_dict = existing_envelopes['envelopes']
+            else:
+                existing_envelopes_dict = {}
+            
+            print(f"[PAIRING AJAX POST] Existing envelopes count: {len(existing_envelopes_dict)}")
+            
+            # Merge new envelopes with existing ones
+            # envelopes_data can be a list or dict
+            if isinstance(envelopes_data, list):
+                # Convert list back to dict format (envelope_1, envelope_2, etc.)
+                new_envelopes_dict = {}
+                for idx, envelope in enumerate(envelopes_data, 1):
+                    new_envelopes_dict[f'envelope_{idx}'] = envelope
+                print(f"[PAIRING AJAX POST] Converted list to dict format: {len(new_envelopes_dict)} items")
+            else:
+                new_envelopes_dict = envelopes_data if isinstance(envelopes_data, dict) else {}
+            
+            # Merge: for each envelope key in the range, keep existing or use new
+            merged_envelopes = {}
+            total_num = pairing_session.num_envelopes
+            
+            for i in range(1, total_num + 1):
+                envelope_key = f'envelope_{i}'
+                
+                # If new envelope has data for this slot and it's not empty, use it
+                if envelope_key in new_envelopes_dict and new_envelopes_dict[envelope_key]:
+                    new_data = new_envelopes_dict[envelope_key]
+                    # Only update if user actually filled in something
+                    if (new_data.get('scripts') or new_data.get('inspector_initials')):
+                        merged_envelopes[envelope_key] = new_data
+                        print(f"[PAIRING AJAX POST] Envelope {i}: ✅ Using NEW data")
+                    else:
+                        # Empty submission, keep existing
+                        if envelope_key in existing_envelopes_dict:
+                            merged_envelopes[envelope_key] = existing_envelopes_dict[envelope_key]
+                            print(f"[PAIRING AJAX POST] Envelope {i}: ✅ Keeping EXISTING (new was empty)")
+                        else:
+                            merged_envelopes[envelope_key] = new_data
+                            print(f"[PAIRING AJAX POST] Envelope {i}: ℹ️ Using new (empty)")
+                # If no new data, keep existing
+                elif envelope_key in existing_envelopes_dict:
+                    merged_envelopes[envelope_key] = existing_envelopes_dict[envelope_key]
+                    print(f"[PAIRING AJAX POST] Envelope {i}: ✅ Keeping EXISTING")
+                else:
+                    # Neither old nor new - create empty placeholder
+                    merged_envelopes[envelope_key] = {
+                        'inspection_room': '',
+                        'scripts': '',
+                        'inspector_initials': '',
+                        'remark': ''
+                    }
+                    print(f"[PAIRING AJAX POST] Envelope {i}: ℹ️ Created empty placeholder")
+            
+            # --- CRITICAL ADDITION: Calculate total scripts from MERGED data ---
             total_scripts = 0
-            print(f"[PAIRING AJAX POST] Calculating total scripts from {len(envelopes_data)} envelopes...")
-            for idx, envelope in enumerate(envelopes_data):
+            print(f"[PAIRING AJAX POST] Calculating total scripts from {len(merged_envelopes)} merged envelopes...")
+            for idx, (env_key, envelope) in enumerate(merged_envelopes.items()):
                 try:
                     scripts_val = envelope.get('scripts', 0) or 0
                     scripts_int = int(scripts_val)
                     total_scripts += scripts_int
-                    print(f"[PAIRING AJAX POST] Envelope {idx}: scripts={scripts_int}, running total={total_scripts}")
-                except ValueError as e:
-                    print(f"[PAIRING AJAX POST] ⚠️ Envelope {idx}: Invalid scripts value '{envelope.get('scripts', 0)}' - {str(e)}")
+                    print(f"[PAIRING AJAX POST] {env_key}: scripts={scripts_int}, running total={total_scripts}")
+                except (ValueError, TypeError) as e:
+                    print(f"[PAIRING AJAX POST] ⚠️ {env_key}: Invalid scripts value '{envelope.get('scripts', 0)}' - {str(e)}")
                     pass 
-            # ----------------------------------------------------
+            # -------------------------------------------
             
-            print(f"[PAIRING AJAX POST] ✅ Total scripts calculated: {total_scripts}")
+            print(f"[PAIRING AJAX POST] ✅ Merged total scripts: {total_scripts}")
             pairing_session.total_scripts = total_scripts
-            pairing_session.envelopes_inspected = {"envelopes": envelopes_data}
-            print(f"[PAIRING AJAX POST] ✅ Envelope data set on pairing_session")
+            pairing_session.envelopes_inspected = {"envelopes": merged_envelopes}
+            print(f"[PAIRING AJAX POST] ✅ Merged envelope data set on pairing_session")
+            
         except json.JSONDecodeError as e:
             print(f"[PAIRING AJAX POST] ❌ JSON decode error: {str(e)}")
             print("="*80 + "\n")
@@ -633,6 +831,7 @@ def create_or_update_pairing_session(request):
         "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
         "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
         "num_envelopes": pairing_session.num_envelopes,
+        "total_scripts": pairing_session.total_scripts,
     }
     print(f"[PAIRING AJAX POST] Response: {response_data}")
     print("="*80 + "\n")
