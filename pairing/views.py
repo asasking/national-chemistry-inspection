@@ -550,21 +550,30 @@ def get_existing_pairing_session(request):
         print(f"[GET SESSION] ✅ Found existing session ID: {pairing_session.id}")
         
         # Analyze filled vs pending envelopes
+        # CRITICAL: Must iterate through ALL envelopes UP TO num_envelopes, not just the ones in the dict
         envelopes_data = pairing_session.envelopes_inspected or {'envelopes': {}}
         envelopes = envelopes_data.get('envelopes', {})
         
         filled_envelopes = []
         pending_envelopes = []
         
-        for envelope_key, envelope_data in envelopes.items():
-            # An envelope is considered "filled" if it has scripts and inspector initials
-            if isinstance(envelope_data, dict):
-                scripts = envelope_data.get('scripts', '')
-                initials = envelope_data.get('inspector_initials', '')
-                if scripts and initials:  # both required to mark as filled
-                    filled_envelopes.append(envelope_key)
-                else:
-                    pending_envelopes.append(envelope_key)
+        # Iterate through ALL possible envelope slots (1 to num_envelopes)
+        for i in range(1, pairing_session.num_envelopes + 1):
+            envelope_key = f'envelope_{i}'
+            
+            if envelope_key in envelopes:
+                envelope_data = envelopes[envelope_key]
+                # An envelope is considered "filled" if it has scripts and inspector initials
+                if isinstance(envelope_data, dict):
+                    scripts = envelope_data.get('scripts', '')
+                    initials = envelope_data.get('inspector_initials', '')
+                    if scripts and initials:  # both required to mark as filled
+                        filled_envelopes.append(envelope_key)
+                    else:
+                        pending_envelopes.append(envelope_key)
+            else:
+                # Envelope slot doesn't exist yet, mark as pending
+                pending_envelopes.append(envelope_key)
         
         print(f"[GET SESSION] Filled: {len(filled_envelopes)}, Pending: {len(pending_envelopes)}")
         
@@ -817,8 +826,14 @@ def create_or_update_pairing_session(request):
             print("="*80 + "\n")
             return JsonResponse({"error": "Invalid envelopes JSON"}, status=400)
 
-    pairing_session.num_envelopes = num_envelopes
-    print(f"[PAIRING AJAX POST] Set num_envelopes: {num_envelopes}")
+    # CRITICAL: Only update num_envelopes if this is a NEW session
+    # If updating existing session, preserve the original num_envelopes count
+    if created:
+        pairing_session.num_envelopes = num_envelopes
+        print(f"[PAIRING AJAX POST] ✅ NEW session: Set num_envelopes: {num_envelopes}")
+    else:
+        print(f"[PAIRING AJAX POST] ℹ️ EXISTING session: Preserving original num_envelopes: {pairing_session.num_envelopes}")
+        print(f"[PAIRING AJAX POST]    (User submitted {num_envelopes}, but keeping {pairing_session.num_envelopes} from original)")
     
     print("[PAIRING AJAX POST] Saving pairing_session to database...")
     pairing_session.save()
