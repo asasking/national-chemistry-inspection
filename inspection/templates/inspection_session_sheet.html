@@ -249,8 +249,9 @@
                     </tr>
                     <tr>
                         <!-- Center Details Subheaders -->
+                         <th class="text-center">Center Number</th>
                         <th class="text-center">Center Name</th>
-                        <th class="text-center">Center Number</th>
+                        
                         
                         <!-- Outside Information Subheaders -->
                         <th class="bg-light text-center">Present</th>
@@ -272,16 +273,18 @@
                                 <td class="text-center">{{ forloop.counter }}</td>
                                 
                                 <!-- Center Details - Fixed -->
-                                <td>
-                                    {% with center=form.initial.exam_center|default:form.exam_center.value %}
-                                    {{ center.name }}
-                                    {% endwith %}
-                                </td>
+
                                 <td>
                                     {% with center=form.initial.exam_center|default:form.exam_center.value %}
                                     {{ center.Center_number }}
                                     {% endwith %}
                                 </td>
+                                <td>
+                                    {% with center=form.initial.exam_center|default:form.exam_center.value %}
+                                    {{ center.name }}
+                                    {% endwith %}
+                                </td>
+                                
                                 {{ form.exam_center.as_hidden }}
                                 
                                 <td>{{ form.inspection_room }}</td>
@@ -313,8 +316,9 @@
                                 <thead class="sticky-header">
                                     <tr>
                                         <th class="text-center">#</th>
-                                        <th>Center Name</th>
                                         <th>Center Number</th>
+                                        <th>Center Name</th>
+                                        
                                         <th>Available Sessions</th>
                                     </tr>
                                 </thead>
@@ -322,8 +326,9 @@
                                     {% for center, forms in formset.center_groups.items %}
                                     <tr class="center-row">
                                         <td class="text-center">{{ forloop.counter }}</td>
-                                        <td>{{ center.name }}</td>
                                         <td>{{ center.Center_number }}</td>
+                                        <td>{{ center.name }}</td>
+                                        
                                         <td>
                                             <div class="sessions-list d-flex flex-wrap gap-2">
                                                 {% for form in forms %}

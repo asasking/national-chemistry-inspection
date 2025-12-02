@@ -166,6 +166,7 @@ def upload_subjects_sessions(request):
     return render(request, 'inspection/upload_subjects_sessions.html', context)
 
 
+
 @require_http_methods(['GET', 'POST'])
 def validate_inspection_center(request):
     if request.method == 'POST':
@@ -238,7 +239,7 @@ def handle_inspection_session(request):
     
     # Check if subject has sessions
     has_sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject) if has_sessions else None
+    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class) if has_sessions else None
     
     # pasted here for more clarification
     #, 
