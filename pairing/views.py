@@ -634,6 +634,8 @@ def create_or_update_pairing_session(request):
         print("="*80 + "\n")
         return JsonResponse(response_data)
 
+
+
     # POST: create or update
     print("\n" + "="*80)
     print("[PAIRING AJAX POST] Creating/updating pairing session")
@@ -690,7 +692,159 @@ def create_or_update_pairing_session(request):
         subject_session = Session.objects.filter(id=subject_session_id).first()
         print(f"[PAIRING AJAX POST] Subject session resolved: {subject_session}")
 
-    # Case 1: subject_session is NULL
+
+    # Build common lookup query
+    lookup_kwargs = {
+        "exam_center": exam_center,
+        "subject": subject,
+        "exam_class": exam_class,
+        "exam_year": inspection_center.exam_year,
+        "subject_session": subject_session, 
+        "inspection_center": inspection_center, # Add inspection_center to the lookup for consistency
+    }
+    # --- CRITICAL FIX START: ATOMIC TRANSACTION AND LOCKING ---
+    
+
+
+    try:
+        with transaction.atomic():
+            pairing_session = None
+            created = False
+
+            # 1. ATTEMPT TO FIND AND LOCK THE EXISTING SESSION
+
+            try:
+                # CRITICAL: Use select_for_update() to acquire a row-level lock 🔒
+                pairing_session =(
+                    PairingSession.objects.select_for_update().get(
+                        exam_center=exam_center,
+                        subject=subject,
+                        exam_class=exam_class,
+                        exam_year=inspection_center.exam_year,
+                        subject_session=subject_session,
+                        inspection_center=inspection_center,
+                    )
+                )
+                print(f"[PAIRING AJAX POST] ✅ Existing PairingSession found and locked (ID: {pairing_session.id})")
+            except PairingSession.DoesNotExist:
+                pairing_session = PairingSession.objects.create(
+                    **lookup_kwargs,
+                    num_envelopes=num_envelopes,
+                )
+                created=True
+                print(f"[PAIRING AJAX POST] ✅ Created NEW session (ID: {pairing_session.id})")
+            
+            
+            # --- START DATA MERGE (Protected by the lock) ---
+            if envelopes_json:
+                print(f'processing envelopes data for merging') 
+                try:
+                    parsed_data = json.loads(envelopes_json)
+                    # Logic for extracting envelopes_data (Remains unchanged)
+                    if isinstance(parsed_data, dict) and "envelopes" in parsed_data:
+                        envelopes_data = parsed_data["envelopes"]
+                    elif isinstance(parsed_data, list):
+                        envelopes_data = parsed_data
+                    else:
+                        envelopes_data = []
+
+                    # Get existing envelopes (now guaranteed to be the freshest data due to lock)
+                    existing_envelopes = pairing_session.envelopes_inspected or {'envelopes': {}}
+                    existing_envelopes_dict = existing_envelopes.get('envelopes', {}) if isinstance(existing_envelopes, dict) else {}
+                    
+                    # Convert client-side data to dict format (Remains unchanged)
+                    new_envelopes_dict = {}
+                    if isinstance(envelopes_data, list):
+                        for idx, envelope in enumerate(envelopes_data, 1):
+                            new_envelopes_dict[f'envelope_{idx}'] = envelope
+                    elif isinstance(envelopes_data, dict):
+                        new_envelopes_dict = envelopes_data
+                    
+                    # Merge Logic (Remains largely unchanged, but now operating on locked data)
+                    merged_envelopes = {}
+                    total_num = pairing_session.num_envelopes 
+                    total_scripts = 0
+
+                    for i in range(1, total_num + 1):
+                        envelope_key = f'envelope_{i}'
+                        new_data = new_envelopes_dict.get(envelope_key)
+                        existing_data = existing_envelopes_dict.get(envelope_key)
+                        
+                        # Preference 1: New data is filled and present
+                        if (new_data and (new_data.get('scripts') or new_data.get('inspector_initials'))):
+                            merged_envelopes[envelope_key] = new_data
+                        # Preference 2: Existing data is present
+                        elif existing_data:
+                            merged_envelopes[envelope_key] = existing_data
+                        # Preference 3: Use empty placeholder (or empty data from new_data if provided empty)
+                        else:
+                             merged_envelopes[envelope_key] = new_data or { 
+                                'inspection_room': '', 'scripts': '', 'inspector_initials': '', 'remark': ''
+                            }
+
+                        # Recalculate total scripts
+                        scripts_val = merged_envelopes[envelope_key].get('scripts', 0) or 0
+                        try:
+                            total_scripts += int(scripts_val)
+                        except (ValueError, TypeError):
+                            pass
+                            
+                    # Update object properties
+                    pairing_session.total_scripts = total_scripts
+                    pairing_session.envelopes_inspected = {"envelopes": merged_envelopes}
+                    print(f"[PAIRING AJAX POST] ✅ Merged total scripts: {total_scripts}. Data set.")
+                except json.JSONDecodeError as e:
+                    print(f"[PAIRING AJAX POST] ❌ JSON decode error: {str(e)}")
+                    # Reraise to ensure transaction rollback
+                    raise e
+            # --- Num Envelopes Logic Update ---
+            # NOTE: With the manual creation block above, we no longer need the 'if created' check here.
+            # num_envelopes is set correctly upon creation and remains fixed afterwards.
+            print(f"[PAIRING AJAX POST] ℹ️ Final num_envelopes: {pairing_session.num_envelopes}")
+            
+            # 3. SAVE THE UPDATED OBJECT (Lock released after save)
+            print("[PAIRING AJAX POST] Saving pairing_session to database...")
+            pairing_session.save()
+            print(f"[PAIRING AJAX POST] ✅ Pairing session saved successfully (ID: {pairing_session.id})")
+
+            # Prepare response data (after successful save)
+            response_data = {
+                "success": True,
+                "created": created,
+                "pairing_session_id": pairing_session.id,
+                "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
+                "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
+                "num_envelopes": pairing_session.num_envelopes,
+                "total_scripts": pairing_session.total_scripts,
+            }
+            print(f"[PAIRING AJAX POST] Response: {response_data}")
+            print("="*80 + "\n")
+            return JsonResponse(response_data)
+
+
+
+
+
+    except IntegrityError as e:
+        # Handled when two users try to CREATE the session at the exact same moment
+        print(f"[PAIRING AJAX POST] ❌ Integrity Error (Concurrent creation): {str(e)}")
+        return JsonResponse({"error": "A conflicting session was created simultaneously. Please try reloading the page."}, status=409)
+
+    except Exception as e:
+        # Handles exceptions including JSONDecodeError propagated from the merge block
+        print(f"[PAIRING AJAX POST] ❌ General Error: {str(e)}")
+        return JsonResponse({"error": f"Internal server error during save: {str(e)}"}, status=500)   
+
+
+
+
+
+
+''''
+
+    # --- PREVIOUS NON-ATOMIC IMPLEMENTATION (FOR REFERENCE) ---
+    ##########################################################################
+        # Determine if subject_session is provided
     if not subject_session:
         print("[PAIRING AJAX POST] Case 1: Creating/updating without subject_session")
         print(f"[PAIRING AJAX POST] Lookup params: exam_center={exam_center_id}, subject={subject_id}, exam_class={exam_class_id}, exam_year={inspection_center.exam_year}")
@@ -853,3 +1007,4 @@ def create_or_update_pairing_session(request):
     
     return JsonResponse(response_data)
 
+'''
