@@ -973,7 +973,7 @@ def print_pairing_sheet(request, inspection_center_id):
         messages.error(request, f'Error generating pairing sheet: {str(e)}')
         return redirect(reverse('pairing:validate_pairing'))
 
-@require_http_methods(['GET', 'POST'])
+@require_http_methods(['GET'])
 def suggest_best_matching_room(request, pairing_session_id, inspection_center_id):
     """
     AJAX endpoint to suggest the best inspection room for a pairing session.
@@ -1017,9 +1017,6 @@ def suggest_best_matching_room(request, pairing_session_id, inspection_center_id
     """
     print("\n" + "="*80)
     print(f"[SUGGEST ROOM] Pairing Session {pairing_session_id} in Center {inspection_center_id}")
-    
-    pairing_session_id = request.POST.get('pairing_session_id')
-    inspection_center_id = request.POST.get('inspection_center_id')
 
     try:
         # 1. VALIDATE AND GET OBJECTS
@@ -1249,5 +1246,318 @@ def suggest_best_matching_room(request, pairing_session_id, inspection_center_id
 
 
 
-def pairing_dashboard():
-    pass
+@require_http_methods(['GET'])
+def pairing_dashboard(request, inspection_center_id):
+    """
+    Dashboard view displaying pairing sessions for an inspection center.
+    
+    Shows pairing data organized by exam centers with the following structure:
+    
+    FIXED COLUMNS:
+    - Center Number
+    - Center Name
+    
+    VARIABLE COLUMNS (based on subject type):
+    
+    1. STANDALONE SUBJECTS (no sessions):
+       - Total Envelopes
+       - Total Scripts
+       - Suggested Room
+    
+    2. SESSION-BASED SUBJECTS (multiple sessions):
+       - Per Session Column Group:
+         * Total Envelopes
+         * Total Scripts
+         * Suggested Room
+       - (Repeats for each session)
+    
+    Processing Logic:
+    =================
+    1. Get inspection center and validate it exists
+    2. Check if subject has multiple sessions
+    3. Get all center registrations for this subject/class/year
+    4. For each center registration:
+       a. If standalone: Get single pairing session with aggregated data
+       b. If session-based: Get pairing sessions per session with aggregated data
+    5. Calculate suggested room for each pairing session
+    6. Build row data with all required columns
+    7. Return context for template rendering
+    
+    Context:
+    ========
+    {
+        'inspection_center': InspectionCenter,
+        'has_sessions': bool,
+        'sessions': QuerySet[Session] or None,
+        'dashboard_rows': [
+            {
+                'center_number': str,
+                'center_name': str,
+                'center_id': int,
+                'center_registrations': [CenterRegistration, ...],  # For this center
+                'pairing_data': [  # Per center
+                    {
+                        'session_id': None or int,  # None for standalone
+                        'session_name': str or 'Standalone',
+                        'pairing_session_id': int,
+                        'total_envelopes': int,
+                        'total_scripts': int,
+                        'suggested_room_id': int,
+                        'suggested_room_name': str,
+                        'envelope_count_by_room': dict,  # room_id -> count
+                    },
+                    ...
+                ]
+            },
+            ...
+        ],
+        'room_suggestions_summary': {  # Overall room load distribution
+            'room_id': int,
+            'room_name': str,
+            'total_suggestion_count': int
+        }
+    }
+    """
+    print("\n" + "="*80)
+    print(f"[PAIRING DASHBOARD] Loading dashboard for inspection center {inspection_center_id}")
+    
+    try:
+        # 1. VALIDATE AND GET INSPECTION CENTER
+        inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+        print(f"[PAIRING DASHBOARD] ✅ Inspection center: {inspection_center}")
+        print(f"[PAIRING DASHBOARD] Subject: {inspection_center.subject}")
+        print(f"[PAIRING DASHBOARD] Exam Class: {inspection_center.exam_class}")
+        print(f"[PAIRING DASHBOARD] Exam Year: {inspection_center.exam_year}")
+        
+        # 2. GET ALL INSPECTION ROOMS IN THIS CENTER
+        from inspection.models import InspectionRoom
+        
+        available_rooms = InspectionRoom.objects.filter(
+            center=inspection_center
+        ).order_by('name')
+        
+        room_map = {room.id: room.name for room in available_rooms}
+        print(f"[PAIRING DASHBOARD] ✅ Found {len(available_rooms)} inspection rooms")
+        
+        # 3. CHECK IF SUBJECT HAS SESSIONS
+        has_sessions = Session.objects.filter(
+            subject=inspection_center.subject,
+            exam_class=inspection_center.exam_class
+        ).exists()
+        
+        sessions = None
+        if has_sessions:
+            sessions = Session.objects.filter(
+                subject=inspection_center.subject,
+                exam_class=inspection_center.exam_class
+            ).order_by('code')
+            print(f"[PAIRING DASHBOARD] ✅ Subject has {sessions.count()} sessions")
+        else:
+            print(f"[PAIRING DASHBOARD] ℹ️ Subject is standalone (no sessions)")
+        
+        # 4. GET ALL CENTER REGISTRATIONS FOR THIS SUBJECT/CLASS/YEAR
+        center_registrations = CenterRegistration.objects.filter(
+            subject=inspection_center.subject,
+            exam_class=inspection_center.exam_class,
+            exam_year=inspection_center.exam_year
+        ).select_related('center').order_by('center__Center_number', 'center__name')
+        
+        print(f"[PAIRING DASHBOARD] ✅ Found {center_registrations.count()} center registrations")
+        
+        # 5. GROUP REGISTRATIONS BY CENTER FOR DASHBOARD ROWS
+        center_data_map = {}  # center_id -> { 'center': Center, 'registrations': [CenterRegistration, ...] }
+        
+        for reg in center_registrations:
+            center_id = reg.center_id
+            if center_id not in center_data_map:
+                center_data_map[center_id] = {
+                    'center': reg.center,
+                    'registrations': []
+                }
+            center_data_map[center_id]['registrations'].append(reg)
+        
+        print(f"[PAIRING DASHBOARD] ✅ Grouped into {len(center_data_map)} unique centers")
+        
+        # 6. BUILD DASHBOARD ROWS
+        dashboard_rows = []
+        room_suggestion_count = {room.id: 0 for room in available_rooms}
+        
+        for center_id, center_info in sorted(center_data_map.items(), 
+                                             key=lambda x: (x[1]['center'].Center_number, x[1]['center'].name)):
+            center = center_info['center']
+            registrations = center_info['registrations']
+            
+            print(f"\n[PAIRING DASHBOARD] Processing center: {center.name} (#{center.Center_number})")
+            
+            # Build pairing data for this center
+            pairing_data = []
+            
+            if not has_sessions:
+                # STANDALONE SUBJECT - Single row per center
+                print(f"[PAIRING DASHBOARD] {center.name}: Standalone subject")
+                
+                # Get or create pairing session for this center
+                exam_center_reg = registrations[0]  # Should be only one for standalone
+                
+                pairing_session = PairingSession.objects.filter(
+                    exam_center=exam_center_reg,
+                    subject=inspection_center.subject,
+                    subject_session=None,
+                    exam_class=inspection_center.exam_class,
+                    exam_year=inspection_center.exam_year,
+                    inspection_center=inspection_center
+                ).first()
+                
+                if pairing_session:
+                    # Calculate data
+                    envelope_data = pairing_session.envelopes_inspected or {'envelopes': {}}
+                    envelopes = envelope_data.get('envelopes', {})
+                    
+                    total_envelopes = len(envelopes)
+                    total_scripts = pairing_session.total_scripts or 0
+                    
+                    # Count envelopes by room
+                    envelope_count_by_room = {}
+                    for envelope_key, envelope_dict in envelopes.items():
+                        if isinstance(envelope_dict, dict):
+                            room_id = envelope_dict.get('inspection_room_id')
+                            if room_id:
+                                try:
+                                    room_id = int(room_id)
+                                    envelope_count_by_room[room_id] = envelope_count_by_room.get(room_id, 0) + 1
+                                except (ValueError, TypeError):
+                                    pass
+                    
+                    # Find suggested room (room with most envelopes)
+                    if envelope_count_by_room:
+                        suggested_room_id = max(envelope_count_by_room, key=envelope_count_by_room.get)
+                        suggested_room_name = room_map.get(suggested_room_id, 'Unknown')
+                        room_suggestion_count[suggested_room_id] += 1
+                    else:
+                        suggested_room_id = None
+                        suggested_room_name = 'No Data'
+                    
+                    pairing_data.append({
+                        'session_id': None,
+                        'session_name': 'Standalone',
+                        'pairing_session_id': pairing_session.id,
+                        'total_envelopes': total_envelopes,
+                        'total_scripts': total_scripts,
+                        'suggested_room_id': suggested_room_id,
+                        'suggested_room_name': suggested_room_name,
+                        'envelope_count_by_room': envelope_count_by_room,
+                    })
+                    
+                    print(f"[PAIRING DASHBOARD] {center.name}: Standalone - {total_envelopes} envelopes, {total_scripts} scripts, Room: {suggested_room_name}")
+                else:
+                    print(f"[PAIRING DASHBOARD] {center.name}: No pairing session found")
+            
+            else:
+                # SESSION-BASED SUBJECT - Multiple rows per center (one per session)
+                print(f"[PAIRING DASHBOARD] {center.name}: Session-based subject with {sessions.count()} sessions")
+                
+                for session in sessions:
+                    # Get pairing session for this center + session combination
+                    exam_center_reg = registrations[0]  # Get first registration (should work for all sessions)
+                    
+                    pairing_session = PairingSession.objects.filter(
+                        exam_center=exam_center_reg,
+                        subject=inspection_center.subject,
+                        subject_session=session,
+                        exam_class=inspection_center.exam_class,
+                        exam_year=inspection_center.exam_year,
+                        inspection_center=inspection_center
+                    ).first()
+                    
+                    if pairing_session:
+                        # Calculate data
+                        envelope_data = pairing_session.envelopes_inspected or {'envelopes': {}}
+                        envelopes = envelope_data.get('envelopes', {})
+                        
+                        total_envelopes = len(envelopes)
+                        total_scripts = pairing_session.total_scripts or 0
+                        
+                        # Count envelopes by room
+                        envelope_count_by_room = {}
+                        for envelope_key, envelope_dict in envelopes.items():
+                            if isinstance(envelope_dict, dict):
+                                room_id = envelope_dict.get('inspection_room_id')
+                                if room_id:
+                                    try:
+                                        room_id = int(room_id)
+                                        envelope_count_by_room[room_id] = envelope_count_by_room.get(room_id, 0) + 1
+                                    except (ValueError, TypeError):
+                                        pass
+                        
+                        # Find suggested room (room with most envelopes)
+                        if envelope_count_by_room:
+                            suggested_room_id = max(envelope_count_by_room, key=envelope_count_by_room.get)
+                            suggested_room_name = room_map.get(suggested_room_id, 'Unknown')
+                            room_suggestion_count[suggested_room_id] += 1
+                        else:
+                            suggested_room_id = None
+                            suggested_room_name = 'No Data'
+                        
+                        pairing_data.append({
+                            'session_id': session.id,
+                            'session_name': session.name,
+                            'session_code': session.code,
+                            'pairing_session_id': pairing_session.id,
+                            'total_envelopes': total_envelopes,
+                            'total_scripts': total_scripts,
+                            'suggested_room_id': suggested_room_id,
+                            'suggested_room_name': suggested_room_name,
+                            'envelope_count_by_room': envelope_count_by_room,
+                        })
+                        
+                        print(f"[PAIRING DASHBOARD] {center.name} - {session.name}: {total_envelopes} envelopes, {total_scripts} scripts, Room: {suggested_room_name}")
+                    else:
+                        print(f"[PAIRING DASHBOARD] {center.name} - {session.name}: No pairing session found")
+            
+            # Add row only if there's pairing data
+            if pairing_data:
+                dashboard_rows.append({
+                    'center_number': center.Center_number,
+                    'center_name': center.name,
+                    'center_id': center.id,
+                    'center_registrations': registrations,
+                    'pairing_data': pairing_data,
+                })
+        
+        print(f"\n[PAIRING DASHBOARD] Room load distribution: {room_suggestion_count}")
+        
+        # 7. PREPARE ROOM SUGGESTIONS SUMMARY
+        room_suggestions_summary = []
+        for room_id, count in sorted(room_suggestion_count.items()):
+            room_suggestions_summary.append({
+                'room_id': room_id,
+                'room_name': room_map.get(room_id, 'Unknown'),
+                'total_suggestion_count': count,
+            })
+        
+        # 8. BUILD CONTEXT FOR TEMPLATE
+        context = {
+            'inspection_center': inspection_center,
+            'has_sessions': has_sessions,
+            'sessions': sessions if has_sessions else None,
+            'available_rooms': available_rooms,
+            'dashboard_rows': dashboard_rows,
+            'room_suggestions_summary': room_suggestions_summary,
+            'total_pairing_sessions': sum(len(row['pairing_data']) for row in dashboard_rows),
+        }
+        
+        print(f"\n[PAIRING DASHBOARD] ✅ Dashboard context prepared")
+        print(f"[PAIRING DASHBOARD] Total rows: {len(dashboard_rows)}")
+        print(f"[PAIRING DASHBOARD] Total pairing sessions: {context['total_pairing_sessions']}")
+        print("="*80 + "\n")
+        
+        return render(request, 'pairing_dashboard.html', context)
+    
+    except Exception as e:
+        print(f"[PAIRING DASHBOARD] ❌ Error: {str(e)}")
+        print("="*80 + "\n")
+        import traceback
+        traceback.print_exc()
+        
+        messages.error(request, f'Error loading pairing dashboard: {str(e)}')
+        return redirect(reverse('pairing:validate_pairing'))
