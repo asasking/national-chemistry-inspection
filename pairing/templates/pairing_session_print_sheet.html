@@ -31,7 +31,7 @@
             .table th, .table td {
                 background-color: transparent !important;
                 border: 1px solid #000 !important;
-                padding: 3px !important;
+                padding: 2px !important;
             }
             
             /* Page break between sessions */
@@ -47,18 +47,18 @@
             
             /* Print fonts */
             body {
-                font-size: 9pt;
-                line-height: 1.2;
+                font-size: 8pt;
+                line-height: 1.1;
                 font-family: 'Roboto', Arial, sans-serif;
             }
             
             th {
-                font-size: 8pt;
+                font-size: 7pt;
                 font-weight: 600;
             }
             
             td {
-                font-size: 8pt;
+                font-size: 7pt;
             }
             
             /* Remove decorations */
@@ -81,7 +81,7 @@
             .table {
                 border-collapse: collapse;
                 width: 100%;
-                margin-bottom: 10px;
+                margin-bottom: 5px;
             }
             
             /* Header styling */
@@ -91,18 +91,18 @@
             }
             
             .print-header h2 {
-                font-size: 14pt;
+                font-size: 12pt;
                 font-weight: 600;
                 margin-bottom: 5px;
             }
 
             .print-header h4 {
-                font-size: 10pt;
+                font-size: 9pt;
                 margin-bottom: 3px;
             }
 
             .print-header p {
-                font-size: 8pt;
+                font-size: 7pt;
                 margin-bottom: 2px;
             }
 
@@ -114,14 +114,14 @@
             
             /* Officer details styling */
             .officer-details {
-                margin-bottom: 8px;
-                font-size: 8pt;
+                margin-bottom: 3px;
+                font-size: 7pt;
             }
 
             .officer-details-row {
                 display: flex;
-                gap: 30px;
-                margin-bottom: 3px;
+                gap: 15px;
+                margin-bottom: 0px;
             }
 
             .officer-field {
@@ -130,15 +130,15 @@
 
             .officer-field label {
                 font-weight: 600;
-                margin-right: 5px;
+                margin-right: 2px;
             }
 
             .officer-field input {
                 border: none;
                 border-bottom: 1px solid #000;
-                min-width: 80px;
-                padding: 2px;
-                font-size: 8pt;
+                min-width: 60px;
+                padding: 1px;
+                font-size: 7pt;
             }
             
             /* Table column widths */
@@ -152,14 +152,14 @@
                 min-width: 60px;
             }
 
-            .table th.envelope-col {
-                width: 15%;
-                min-width: 80px;
+            .table th.envelope-count-col {
+                width: 8%;
+                min-width: 50px;
             }
 
-            .table th.scripts-col {
-                width: 12%;
-                min-width: 70px;
+            .table th.envelope-col {
+                width: 45%;
+                min-width: 220px;
             }
 
             .table th.remarks-col {
@@ -172,29 +172,19 @@
                 width: 95%;
                 border: none;
                 border-bottom: 1px solid #000;
-                padding: 2px;
-                text-align: center;
-                font-size: 8pt;
-                min-height: 18px;
-            }
-
-            .scripts-input {
-                width: 95%;
-                border: none;
-                border-bottom: 1px solid #000;
-                padding: 2px;
-                text-align: center;
-                font-size: 8pt;
-                min-height: 18px;
+                padding: 1px;
+                text-align: left;
+                font-size: 7pt;
+                min-height: 14px;
             }
 
             .remarks-input {
                 width: 95%;
                 border: none;
                 border-bottom: 1px solid #000;
-                padding: 2px;
-                font-size: 8pt;
-                min-height: 18px;
+                padding: 1px;
+                font-size: 7pt;
+                min-height: 14px;
             }
 
             /* Remove table striping */
@@ -213,15 +203,15 @@
 
             /* Signature/date area */
             .signature-area {
-                margin-top: 15px;
-                font-size: 8pt;
+                margin-top: 10px;
+                font-size: 7pt;
                 page-break-inside: avoid;
             }
 
             .signature-field {
                 display: flex;
-                gap: 40px;
-                margin-bottom: 5px;
+                gap: 30px;
+                margin-bottom: 3px;
             }
 
             .signature-item {
@@ -231,13 +221,13 @@
             .signature-item label {
                 font-weight: 600;
                 display: block;
-                margin-bottom: 15px;
-                font-size: 8pt;
+                margin-bottom: 10px;
+                font-size: 7pt;
             }
 
             .signature-line {
                 border-bottom: 1px solid #000;
-                min-height: 20px;
+                min-height: 15px;
             }
         }
         
@@ -263,7 +253,7 @@
 
         .print-header h2 {
             margin-bottom: 10px;
-            font-size: 18pt;
+            font-size: 14pt;
         }
 
         .print-header h4 {
@@ -284,16 +274,16 @@
 
         /* Officer details */
         .officer-details {
-            margin-bottom: 15px;
-            padding: 10px;
+            margin-bottom: 8px;
+            padding: 6px;
             background-color: #f8f9fa;
             border-radius: 3px;
         }
 
         .officer-details-row {
             display: flex;
-            gap: 30px;
-            margin-bottom: 10px;
+            gap: 20px;
+            margin-bottom: 5px;
         }
 
         .officer-field {
@@ -303,21 +293,21 @@
         .officer-field label {
             font-weight: 600;
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
 
         .officer-field input {
             width: 100%;
-            padding: 6px;
+            padding: 4px;
             border: 1px solid #ddd;
             border-radius: 3px;
-            font-size: 10pt;
+            font-size: 8pt;
         }
 
         /* Table styling */
         .table {
-            font-size: 10pt;
-            margin-bottom: 20px;
+            font-size: 8pt;
+            margin-bottom: 15px;
         }
 
         .table th {
@@ -328,36 +318,31 @@
 
         .table td {
             border: 1px solid #dee2e6;
-            padding: 8px;
+            padding: 4px;
         }
 
         /* Input fields */
         .envelope-input,
-        .scripts-input,
         .remarks-input {
             width: 100%;
-            padding: 4px;
+            padding: 3px;
             border: 1px solid #ddd;
             border-radius: 2px;
-            font-size: 10pt;
+            font-size: 8pt;
             font-family: 'Roboto', Arial, sans-serif;
         }
 
         .envelope-input {
-            text-align: center;
-        }
-
-        .scripts-input {
-            text-align: center;
+            text-align: left;
         }
 
         /* Session header */
         .session-header {
-            font-size: 11pt;
+            font-size: 9pt;
             font-weight: 600;
-            margin-top: 20px;
-            margin-bottom: 10px;
-            padding: 10px;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            padding: 8px;
             background-color: #e9ecef;
             border-left: 3px solid #007bff;
         }
@@ -382,7 +367,7 @@
             font-weight: 600;
             display: block;
             margin-bottom: 20px;
-            font-size: 10pt;
+            font-size: 9pt;
         }
 
         .signature-line {
@@ -442,11 +427,11 @@
                     <div class="officer-details-row">
                         <div class="officer-field">
                             <label for="officer_room">Room:</label>
-                            <input type="text" id="officer_room" name="officer_room" class="form-control" placeholder="Officer Room">
+                            <input type="text" id="officer_room" name="officer_room" class="form-control">
                         </div>
                         <div class="officer-field">
                             <label for="officer_initials">Initials:</label>
-                            <input type="text" id="officer_initials" name="officer_initials" class="form-control" placeholder="Officer Initials" maxlength="5">
+                            <input type="text" id="officer_initials" name="officer_initials" class="form-control" maxlength="5">
                         </div>
                         <div class="officer-field">
                             <label for="date">Date:</label>
@@ -460,12 +445,11 @@
                     <thead>
                         <tr>
                             <th class="number-col">#</th>
-                            <th class="center-col">Center Name</th>
                             <th class="number-col">Center Number</th>
+                            <th class="center-col">Center Name</th>
                             <th class="number-col">Registered</th>
-                            <th class="envelope-col">Envelopes Count</th>
-                            <th class="envelope-col">Envelope Records (x/n)</th>
-                            <th class="scripts-col">Scripts</th>
+                            <th class="envelope-count-col">Envelopes Count</th>
+                            <th class="envelope-col">Envelope Records (x/n scripts)</th>
                             <th class="remarks-col">Remarks</th>
                         </tr>
                     </thead>
@@ -474,8 +458,8 @@
                             {% with registration=center_registrations|get_item:center.id %}
                                 <tr>
                                     <td class="text-center">{{ forloop.counter }}</td>
-                                    <td>{{ center.name }}</td>
                                     <td class="text-center">{{ center.Center_number }}</td>
+                                    <td>{{ center.name }}</td>
                                     <td class="text-center">
                                         {% if registration %}
                                             {{ registration.registered_candidates }}
@@ -483,15 +467,14 @@
                                             N/A
                                         {% endif %}
                                     </td>
-                                    <td><input type="text" class="envelope-input" placeholder="0"></td>
-                                    <td><input type="text" class="envelope-input" placeholder="e.g. 1/5 45"></td>
-                                    <td><input type="number" class="scripts-input" placeholder="0"></td>
-                                    <td><input type="text" class="remarks-input" placeholder="Optional remarks"></td>
+                                    <td><input type="text" class="envelope-input"></td>
+                                    <td><input type="text" class="envelope-input"></td>
+                                    <td><input type="text" class="remarks-input"></td>
                                 </tr>
                             {% endwith %}
                         {% empty %}
                             <tr>
-                                <td colspan="8" class="text-center text-muted">No exam centers found for this subject.</td>
+                                <td colspan="7" class="text-center text-muted">No exam centers found for this subject.</td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -534,11 +517,11 @@
                         <div class="officer-details-row">
                             <div class="officer-field">
                                 <label for="officer_room_{{ session.id }}">Room:</label>
-                                <input type="text" id="officer_room_{{ session.id }}" name="officer_room" class="form-control" placeholder="Officer Room">
+                                <input type="text" id="officer_room_{{ session.id }}" name="officer_room" class="form-control">
                             </div>
                             <div class="officer-field">
                                 <label for="officer_initials_{{ session.id }}">Initials:</label>
-                                <input type="text" id="officer_initials_{{ session.id }}" name="officer_initials" class="form-control" placeholder="Officer Initials" maxlength="5">
+                                <input type="text" id="officer_initials_{{ session.id }}" name="officer_initials" class="form-control" maxlength="5">
                             </div>
                             <div class="officer-field">
                                 <label for="date_{{ session.id }}">Date:</label>
@@ -552,12 +535,11 @@
                         <thead>
                             <tr>
                                 <th class="number-col">#</th>
-                                <th class="center-col">Center Name</th>
                                 <th class="number-col">Center Number</th>
+                                <th class="center-col">Center Name</th>
                                 <th class="number-col">Registered</th>
-                                <th class="envelope-col">Envelopes Count</th>
-                                <th class="envelope-col">Envelope Records (x/n)</th>
-                                <th class="scripts-col">Scripts</th>
+                                <th class="envelope-count-col">Envelopes Count</th>
+                                <th class="envelope-col">Envelope Records (x/n scripts)</th>
                                 <th class="remarks-col">Remarks</th>
                             </tr>
                         </thead>
@@ -566,8 +548,8 @@
                                 {% with registration=center_registrations|get_item:center.id %}
                                     <tr>
                                         <td class="text-center">{{ forloop.counter }}</td>
-                                        <td>{{ center.name }}</td>
                                         <td class="text-center">{{ center.Center_number }}</td>
+                                        <td>{{ center.name }}</td>
                                         <td class="text-center">
                                             {% if registration %}
                                                 {{ registration.registered_candidates }}
@@ -575,15 +557,14 @@
                                                 N/A
                                             {% endif %}
                                         </td>
-                                        <td><input type="text" class="envelope-input" placeholder="0"></td>
-                                        <td><input type="text" class="envelope-input" placeholder="e.g. 1/5 45"></td>
-                                        <td><input type="number" class="scripts-input" placeholder="0"></td>
-                                        <td><input type="text" class="remarks-input" placeholder="Optional remarks"></td>
+                                        <td><input type="text" class="envelope-input"></td>
+                                        <td><input type="text" class="envelope-input"></td>
+                                        <td><input type="text" class="remarks-input"></td>
                                     </tr>
                                 {% endwith %}
                             {% empty %}
                                 <tr>
-                                    <td colspan="8" class="text-center text-muted">No exam centers found for this session.</td>
+                                    <td colspan="7" class="text-center text-muted">No exam centers found for this session.</td>
                                 </tr>
                             {% endfor %}
                         </tbody>
