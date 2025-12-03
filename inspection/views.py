@@ -239,7 +239,7 @@ def handle_inspection_session(request):
     
     # Check if subject has sessions
     has_sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class) if has_sessions else None
+    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class).order_by('code') if has_sessions else None
     
     # pasted here for more clarification
     #, 

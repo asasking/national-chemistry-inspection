@@ -3,7 +3,7 @@ from . models import PairingSession
 from .forms import PairingSessionFormSet
 from django.views.decorators.http import require_http_methods
 
-from core.models import CenterRegistration, ExamClass, Subject
+from core.models import CenterRegistration, ExamClass, Subject, Center
 
 from core.validators import validate_inspection_center_details, get_subjects_by_exam_class_data
 from inspection.models import InspectionCenter, Session
@@ -207,7 +207,7 @@ def handle_pairing(request):
         subject=inspection_center.subject, 
         exam_class=inspection_center.exam_class
     ).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class) if has_sessions else None
+    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class).order_by('code') if has_sessions else None
     
     # Get center registrations for this subject/class/year
     center_registrations = CenterRegistration.objects.filter(
@@ -837,7 +837,139 @@ def create_or_update_pairing_session(request):
 
 
 
-def print_pairing_ssheet(request, inspection_center_id, subject_id,
-                         subject_session_id, exam_class_id, exam_year):
-    pass
+@require_http_methods(['GET'])
+def print_pairing_sheet(request, inspection_center_id):
+    """
+    Generates a printable pairing session sheet for an inspection officer.
+    
+    This view prepares data for printing the pairing sheet which is used by 
+    inspection officers to record envelope and script information during the 
+    pairing process.
+    
+    Sheet Structure:
+    ================
+    HEADER SECTION:
+    - Inspection Center Details (name, exam class, subject, exam year)
+    - Pairing Officer Details (room, initials) - to be filled by officer
+    - Session Information (if subject has sessions)
+    
+    TABLE STRUCTURE:
+    ================
+    Fixed Column Group (Exam Center Details):
+    - Sequential row number
+    - Center Name (from CenterRegistration)
+    - Center Number (from CenterRegistration)
+    
+    Variable Column Group (Envelope Details):
+    - Number of Envelopes (to be filled by officer)
+    - Envelope Records: Each row allows officer to write "x/n" where:
+        * x = envelope number (1 to n)
+        * n = total envelopes for that center
+        * Example: "1/5 45" means envelope 1 of 5 with 45 scripts
+    - Scripts Count (number of scripts per envelope)
+    - Remark (optional notes from officer)
+    
+    SHEET VARIANTS:
+    ================
+    1. Standalone Subjects (no sessions):
+       - Single sheet with all centers for the subject
+    
+    2. Session-based Subjects:
+       - Separate sheet per session
+       - Each sheet contains all centers registered for that session
+       - Page breaks between sessions for printing
+    
+    Arguments:
+        request: HTTP request object
+        inspection_center_id (int): ID of the InspectionCenter (determines subject, exam_class, exam_year)
+    
+    Context Data:
+        inspection_center: InspectionCenter object with subject, exam_class, exam_year, inspection_room
+        exam_centers: List of Center objects registered for this subject/class/year (ordered by Center_number, name)
+        center_registrations: CenterRegistration objects for this subject/class/year
+        has_sessions: Boolean indicating if subject has multiple sessions
+        subject_sessions: QuerySet of Session objects (if has_sessions=True)
+        pairing_officer_room: InspectionRoom object where pairing officer works (to be filled)
+        pairing_officer_initials: Officer's initials placeholder (to be filled)
+    
+    Template: pairing_session_print_sheet.html
+    """
+    print("\n" + "="*80)
+    print("[PRINT PAIRING SHEET] Request received")
+    print(f"[PRINT PAIRING SHEET] inspection_center_id: {inspection_center_id}")
+    
+    try:
+        # Get the inspection center (this determines subject, exam_class, exam_year)
+        inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+        print(f"[PRINT PAIRING SHEET] ✅ Inspection center found: {inspection_center}")
+        
+        # Get all exam centers registered for this subject, exam_class, and exam_year
+        # These will be the rows in the pairing sheet
+        exam_centers = Center.objects.filter(
+            registrations__subject=inspection_center.subject,
+            registrations__exam_class=inspection_center.exam_class,
+            registrations__exam_year=inspection_center.exam_year
+        ).distinct().order_by('Center_number', 'name')
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Found {exam_centers.count()} exam centers")
+        
+        # Check if subject has multiple sessions
+        # If yes, we'll print separate sheets per session
+        subject_sessions = Session.objects.filter(
+            subject=inspection_center.subject,
+            exam_class=inspection_center.exam_class
+        ).order_by('code')
+        has_sessions = subject_sessions.exists()
+        
+        print(f"[PRINT PAIRING SHEET] Subject has sessions: {has_sessions}")
+        print(f"[PRINT PAIRING SHEET] Number of sessions: {subject_sessions.count() if has_sessions else 0}")
+        
+        # Get all center registrations for this subject/class/year
+        # These provide the mapping of centers and registered candidate counts
+        center_registrations = CenterRegistration.objects.filter(
+            subject=inspection_center.subject,
+            exam_class=inspection_center.exam_class,
+            exam_year=inspection_center.exam_year
+        ).select_related('center')
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Found {center_registrations.count()} center registrations")
+        
+        # Create a mapping of center_id to CenterRegistration objects for template access
+        # This allows template to access both Center data and registered_candidates count
+        center_reg_map = {reg.center_id: reg for reg in center_registrations}
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Center registration map created")
+        
+        # Build context for template
+        context = {
+            # Core inspection center data (defines the sheet)
+            'inspection_center': inspection_center,
+            
+            # Center details (table rows)
+            'exam_centers': exam_centers,
+            'center_registrations': center_reg_map,
+            
+            # Session information (determines sheet variant)
+            'has_sessions': has_sessions,
+            'subject_sessions': subject_sessions if has_sessions else None,
+            
+            # Pairing officer details (to be filled on printed sheet)
+            # These are placeholders - the officer fills them manually or via form
+            'pairing_officer_room': None,  # Officer selects their inspection room
+            'pairing_officer_initials': '',  # Officer writes initials
+        }
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Context prepared with {len(context)} items")
+        print("="*80 + "\n")
+        
+        return render(request, 'pairing_session_print_sheet.html', context)
+    
+    except Exception as e:
+        print(f"[PRINT PAIRING SHEET] ❌ Error: {str(e)}")
+        print("="*80 + "\n")
+        import traceback
+        traceback.print_exc()
+        
+        messages.error(request, f'Error generating pairing sheet: {str(e)}')
+        return redirect(reverse('pairing:validate_pairing'))
 

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+{% load static %}
+{% load pairing_tags %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NECTA Pairing Session Sheet</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <!-- Professional font -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            background-color: #fff;
+        }
+
+        /* Print-specific styles */
+        @media print {
+            /* Hide non-printable elements */
+            .no-print {
+                display: none !important;
+            }
+            
+            /* Reset background colors */
+            .table th, .table td {
+                background-color: transparent !important;
+                border: 1px solid #000 !important;
+                padding: 3px !important;
+            }
+            
+            /* Page break between sessions */
+            .session-sheet {
+                page-break-before: always;
+                page-break-inside: avoid;
+            }
+            
+            /* First session doesn't need page break */
+            .session-sheet:first-of-type {
+                page-break-before: avoid;
+            }
+            
+            /* Print fonts */
+            body {
+                font-size: 9pt;
+                line-height: 1.2;
+                font-family: 'Roboto', Arial, sans-serif;
+            }
+            
+            th {
+                font-size: 8pt;
+                font-weight: 600;
+            }
+            
+            td {
+                font-size: 8pt;
+            }
+            
+            /* Remove decorations */
+            * {
+                box-shadow: none !important;
+                text-shadow: none !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                background: transparent !important;
+            }
+            
+            /* Full width */
+            .container-fluid {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            
+            /* Table styling */
+            .table {
+                border-collapse: collapse;
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            /* Header styling */
+            .print-header {
+                text-align: center;
+                margin-bottom: 10px;
+            }
+            
+            .print-header h2 {
+                font-size: 14pt;
+                font-weight: 600;
+                margin-bottom: 5px;
+            }
+
+            .print-header h4 {
+                font-size: 10pt;
+                margin-bottom: 3px;
+            }
+
+            .print-header p {
+                font-size: 8pt;
+                margin-bottom: 2px;
+            }
+
+            .print-header img {
+                height: 40px !important;
+                width: 40px !important;
+                margin-bottom: 5px;
+            }
+            
+            /* Officer details styling */
+            .officer-details {
+                margin-bottom: 8px;
+                font-size: 8pt;
+            }
+
+            .officer-details-row {
+                display: flex;
+                gap: 30px;
+                margin-bottom: 3px;
+            }
+
+            .officer-field {
+                flex: 1;
+            }
+
+            .officer-field label {
+                font-weight: 600;
+                margin-right: 5px;
+            }
+
+            .officer-field input {
+                border: none;
+                border-bottom: 1px solid #000;
+                min-width: 80px;
+                padding: 2px;
+                font-size: 8pt;
+            }
+            
+            /* Table column widths */
+            .table th.center-col {
+                width: 25%;
+                min-width: 150px;
+            }
+
+            .table th.number-col {
+                width: 12%;
+                min-width: 60px;
+            }
+
+            .table th.envelope-col {
+                width: 15%;
+                min-width: 80px;
+            }
+
+            .table th.scripts-col {
+                width: 12%;
+                min-width: 70px;
+            }
+
+            .table th.remarks-col {
+                width: 20%;
+                min-width: 100px;
+            }
+
+            /* Input fields in table */
+            .envelope-input {
+                width: 95%;
+                border: none;
+                border-bottom: 1px solid #000;
+                padding: 2px;
+                text-align: center;
+                font-size: 8pt;
+                min-height: 18px;
+            }
+
+            .scripts-input {
+                width: 95%;
+                border: none;
+                border-bottom: 1px solid #000;
+                padding: 2px;
+                text-align: center;
+                font-size: 8pt;
+                min-height: 18px;
+            }
+
+            .remarks-input {
+                width: 95%;
+                border: none;
+                border-bottom: 1px solid #000;
+                padding: 2px;
+                font-size: 8pt;
+                min-height: 18px;
+            }
+
+            /* Remove table striping */
+            .table-striped tbody tr:nth-of-type(odd) {
+                background-color: transparent !important;
+            }
+
+            /* Session header */
+            .session-header {
+                font-size: 9pt;
+                font-weight: 600;
+                margin-top: 10px;
+                margin-bottom: 5px;
+                page-break-inside: avoid;
+            }
+
+            /* Signature/date area */
+            .signature-area {
+                margin-top: 15px;
+                font-size: 8pt;
+                page-break-inside: avoid;
+            }
+
+            .signature-field {
+                display: flex;
+                gap: 40px;
+                margin-bottom: 5px;
+            }
+
+            .signature-item {
+                flex: 1;
+            }
+
+            .signature-item label {
+                font-weight: 600;
+                display: block;
+                margin-bottom: 15px;
+                font-size: 8pt;
+            }
+
+            .signature-line {
+                border-bottom: 1px solid #000;
+                min-height: 20px;
+            }
+        }
+        
+        /* Screen/preview styles */
+        .print-controls {
+            padding: 15px;
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .print-controls button {
+            margin-right: 10px;
+        }
+
+        /* Header styling for screen */
+        .print-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 15px;
+        }
+
+        .print-header h2 {
+            margin-bottom: 10px;
+            font-size: 18pt;
+        }
+
+        .print-header h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .print-header p {
+            margin-bottom: 3px;
+            color: #555;
+        }
+
+        .print-header img {
+            height: 50px;
+            width: 50px;
+            margin-bottom: 10px;
+        }
+
+        /* Officer details */
+        .officer-details {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 3px;
+        }
+
+        .officer-details-row {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 10px;
+        }
+
+        .officer-field {
+            flex: 1;
+        }
+
+        .officer-field label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .officer-field input {
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            font-size: 10pt;
+        }
+
+        /* Table styling */
+        .table {
+            font-size: 10pt;
+            margin-bottom: 20px;
+        }
+
+        .table th {
+            background-color: #e9ecef;
+            font-weight: 600;
+            border: 1px solid #dee2e6;
+        }
+
+        .table td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+        }
+
+        /* Input fields */
+        .envelope-input,
+        .scripts-input,
+        .remarks-input {
+            width: 100%;
+            padding: 4px;
+            border: 1px solid #ddd;
+            border-radius: 2px;
+            font-size: 10pt;
+            font-family: 'Roboto', Arial, sans-serif;
+        }
+
+        .envelope-input {
+            text-align: center;
+        }
+
+        .scripts-input {
+            text-align: center;
+        }
+
+        /* Session header */
+        .session-header {
+            font-size: 11pt;
+            font-weight: 600;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-left: 3px solid #007bff;
+        }
+
+        /* Signature area */
+        .signature-area {
+            margin-top: 20px;
+            padding: 10px;
+        }
+
+        .signature-field {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 10px;
+        }
+
+        .signature-item {
+            flex: 1;
+        }
+
+        .signature-item label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 20px;
+            font-size: 10pt;
+        }
+
+        .signature-line {
+            border-bottom: 1px solid #000;
+            min-height: 30px;
+        }
+
+        /* Responsive adjustments */
+        @media screen and (max-width: 768px) {
+            .officer-details-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .signature-field {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Print Controls (hidden when printing) -->
+        <div class="print-controls no-print">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="fas fa-print"></i> Print Pairing Sheet
+            </button>
+            <a href="{% url 'pairing:validate_pairing' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Validation
+            </a>
+        </div>
+
+        {% if not has_sessions %}
+            <!-- SINGLE SHEET (Standalone Subject) -->
+            <div class="session-sheet">
+                <!-- Header Section -->
+                <div class="print-header">
+                    <img src="{% static 'image/necta-logo.png' %}" alt="NECTA Logo" onerror="this.style.display='none'">
+                    <h2>NECTA PAIRING DATA COLLECTION SHEET</h2>
+                    <h4>Examination Pairing Session</h4>
+                </div>
+
+                <!-- Inspection Details -->
+                <div class="card mb-3 no-print" style="border: 1px solid #dee2e6;">
+                    <div class="card-body">
+                        <p><strong>Inspection Center:</strong> {{ inspection_center.id }}</p>
+                        <p><strong>Subject:</strong> {{ inspection_center.subject.name }}</p>
+                        <p><strong>Exam Class:</strong> {{ inspection_center.exam_class.name }}</p>
+                        <p><strong>Exam Year:</strong> {{ inspection_center.exam_year }}</p>
+                    </div>
+                </div>
+
+                <!-- Officer Details Section -->
+                <div class="officer-details">
+                    <p style="margin-bottom: 10px; font-weight: 600;">Pairing Officer Information:</p>
+                    <div class="officer-details-row">
+                        <div class="officer-field">
+                            <label for="officer_room">Room:</label>
+                            <input type="text" id="officer_room" name="officer_room" class="form-control" placeholder="Officer Room">
+                        </div>
+                        <div class="officer-field">
+                            <label for="officer_initials">Initials:</label>
+                            <input type="text" id="officer_initials" name="officer_initials" class="form-control" placeholder="Officer Initials" maxlength="5">
+                        </div>
+                        <div class="officer-field">
+                            <label for="date">Date:</label>
+                            <input type="date" id="date" name="date" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pairing Data Table -->
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th class="number-col">#</th>
+                            <th class="center-col">Center Name</th>
+                            <th class="number-col">Center Number</th>
+                            <th class="number-col">Registered</th>
+                            <th class="envelope-col">Envelopes Count</th>
+                            <th class="envelope-col">Envelope Records (x/n)</th>
+                            <th class="scripts-col">Scripts</th>
+                            <th class="remarks-col">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for center in exam_centers %}
+                            {% with registration=center_registrations|get_item:center.id %}
+                                <tr>
+                                    <td class="text-center">{{ forloop.counter }}</td>
+                                    <td>{{ center.name }}</td>
+                                    <td class="text-center">{{ center.Center_number }}</td>
+                                    <td class="text-center">
+                                        {% if registration %}
+                                            {{ registration.registered_candidates }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td><input type="text" class="envelope-input" placeholder="0"></td>
+                                    <td><input type="text" class="envelope-input" placeholder="e.g. 1/5 45"></td>
+                                    <td><input type="number" class="scripts-input" placeholder="0"></td>
+                                    <td><input type="text" class="remarks-input" placeholder="Optional remarks"></td>
+                                </tr>
+                            {% endwith %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted">No exam centers found for this subject.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- Signature Section -->
+                <div class="signature-area">
+                    <div class="signature-field">
+                        <div class="signature-item">
+                            <label>Pairing Officer Signature:</label>
+                            <div class="signature-line"></div>
+                        </div>
+                        <div class="signature-item">
+                            <label>Inspection Officer Signature:</label>
+                            <div class="signature-line"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% else %}
+            <!-- MULTIPLE SHEETS (Session-based Subjects) -->
+            {% for session in subject_sessions %}
+                <div class="session-sheet">
+                    <!-- Header Section -->
+                    <div class="print-header">
+                        <img src="{% static 'image/necta-logo.png' %}" alt="NECTA Logo" onerror="this.style.display='none'">
+                        <h2>NECTA PAIRING DATA COLLECTION SHEET</h2>
+                        <h4>Session: {{ session.name }} ({{ session.code }})</h4>
+                        <p>
+                            <strong>Subject:</strong> {{ inspection_center.subject.name }} | 
+                            <strong>Class:</strong> {{ inspection_center.exam_class.name }} | 
+                            <strong>Year:</strong> {{ inspection_center.exam_year }}
+                        </p>
+                    </div>
+
+                    <!-- Officer Details Section -->
+                    <div class="officer-details">
+                        <p style="margin-bottom: 10px; font-weight: 600;">Pairing Officer Information:</p>
+                        <div class="officer-details-row">
+                            <div class="officer-field">
+                                <label for="officer_room_{{ session.id }}">Room:</label>
+                                <input type="text" id="officer_room_{{ session.id }}" name="officer_room" class="form-control" placeholder="Officer Room">
+                            </div>
+                            <div class="officer-field">
+                                <label for="officer_initials_{{ session.id }}">Initials:</label>
+                                <input type="text" id="officer_initials_{{ session.id }}" name="officer_initials" class="form-control" placeholder="Officer Initials" maxlength="5">
+                            </div>
+                            <div class="officer-field">
+                                <label for="date_{{ session.id }}">Date:</label>
+                                <input type="date" id="date_{{ session.id }}" name="date" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pairing Data Table for this Session -->
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th class="number-col">#</th>
+                                <th class="center-col">Center Name</th>
+                                <th class="number-col">Center Number</th>
+                                <th class="number-col">Registered</th>
+                                <th class="envelope-col">Envelopes Count</th>
+                                <th class="envelope-col">Envelope Records (x/n)</th>
+                                <th class="scripts-col">Scripts</th>
+                                <th class="remarks-col">Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for center in exam_centers %}
+                                {% with registration=center_registrations|get_item:center.id %}
+                                    <tr>
+                                        <td class="text-center">{{ forloop.counter }}</td>
+                                        <td>{{ center.name }}</td>
+                                        <td class="text-center">{{ center.Center_number }}</td>
+                                        <td class="text-center">
+                                            {% if registration %}
+                                                {{ registration.registered_candidates }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </td>
+                                        <td><input type="text" class="envelope-input" placeholder="0"></td>
+                                        <td><input type="text" class="envelope-input" placeholder="e.g. 1/5 45"></td>
+                                        <td><input type="number" class="scripts-input" placeholder="0"></td>
+                                        <td><input type="text" class="remarks-input" placeholder="Optional remarks"></td>
+                                    </tr>
+                                {% endwith %}
+                            {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">No exam centers found for this session.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <!-- Signature Section -->
+                    <div class="signature-area">
+                        <div class="signature-field">
+                            <div class="signature-item">
+                                <label>Pairing Officer Signature:</label>
+                                <div class="signature-line"></div>
+                            </div>
+                            <div class="signature-item">
+                                <label>Inspection Officer Signature:</label>
+                                <div class="signature-line"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom Script for form field handling -->
+    <script>
+        // Auto-focus on date input when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set today's date in date fields
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelectorAll('input[type="date"]').forEach(field => {
+                field.value = today;
+            });
+
+            // Allow envelope format validation (x/n format)
+            document.querySelectorAll('.envelope-input').forEach(field => {
+                field.addEventListener('change', function() {
+                    const value = this.value.trim();
+                    if (value && !value.match(/^\d+\/\d+(\s+\d+)?$/)) {
+                        console.warn('Expected format: x/n or x/n scripts_count');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

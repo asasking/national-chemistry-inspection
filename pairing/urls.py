@@ -6,6 +6,7 @@ app_name = 'pairing'
 urlpatterns = [
     path('validate/', views.validate_pairing, name='validate_pairing'),
     path('sessions/', views.handle_pairing, name='handle_pairing'),
+    path('print/<int:inspection_center_id>/', views.print_pairing_sheet, name='print_pairing_sheet'),
     path('api/subjects-by-exam-class/', views.get_subjects_by_exam_class, name='subjects_by_exam_class'),
     path('api/inspection-rooms/', views.get_inspection_rooms, name='inspection_rooms'),
     path('api/create-envelopes/', views.create_envelopes, name='create_envelopes'),
