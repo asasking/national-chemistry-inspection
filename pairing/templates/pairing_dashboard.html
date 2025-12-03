@@ -3,7 +3,7 @@
 
 {% block title %}Pairing Dashboard - {{ inspection_center.name }}{% endblock %}
 
-{% block extra_css %}
+{% block additional_styles %}
 <style>
     * {
         margin: 0;
@@ -36,7 +36,7 @@
         border-radius: 50%;
     }
 
-    .dashboard-header > * {
+    .dashboard-header>* {
         position: relative;
         z-index: 1;
     }
@@ -91,11 +91,11 @@
 
     .room-summary {
         background-color: white;
-        border: 1px solid #e0e6f6;
-        border-radius: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 0.5rem;
         padding: 2rem;
         margin-bottom: 2.5rem;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
 
     .room-summary-header {
@@ -141,16 +141,16 @@
     }
 
     .room-summary-table thead {
-        background-color: #f8f9ff;
-        border-bottom: 2px solid #e0e6f6;
+        background-color: #f5f5f5;
+        border-bottom: 2px solid #ddd;
     }
 
     .room-summary-table thead th {
-        padding: 1.25rem 1rem;
+        padding: 1rem 1rem;
         text-align: left;
         font-weight: 600;
-        color: #667eea;
-        font-size: 0.9rem;
+        color: #333;
+        font-size: 0.85rem;
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
@@ -175,12 +175,16 @@
     }
 
     .room-summary-table tbody tr {
-        border-bottom: 1px solid #f0f3ff;
+        border-bottom: 1px solid #e0e0e0;
         transition: background-color 0.2s ease;
     }
 
+    .room-summary-table tbody tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+
     .room-summary-table tbody tr:hover {
-        background-color: #f8f9ff;
+        background-color: #f0f0f0;
     }
 
     .room-summary-table tbody tr:last-child {
@@ -219,34 +223,34 @@
     }
 
     .count-badge {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background-color: #555;
         color: white;
-        padding: 0.5rem 1rem;
-        border-radius: 0.375rem;
-        font-weight: 700;
-        font-size: 1.1rem;
+        padding: 0.4rem 0.9rem;
+        border-radius: 0.25rem;
+        font-weight: 600;
+        font-size: 1rem;
         min-width: 50px;
         text-align: center;
     }
 
     .count-badge.low {
-        background: linear-gradient(135deg, #e0e6f6 0%, #d5dce8 100%);
-        color: #667eea;
+        background-color: #e0e0e0;
+        color: #666;
     }
 
     .count-badge.medium {
-        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        background-color: #999;
         color: white;
     }
 
     .count-badge.high {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background-color: #555;
         color: white;
     }
 
     .badge-label {
         font-size: 0.85rem;
-        color: #667eea;
+        color: #666;
         font-weight: 500;
         white-space: nowrap;
     }
@@ -261,7 +265,7 @@
     .load-bar {
         display: block;
         height: 8px;
-        background-color: #e0e6f6;
+        background-color: #e0e0e0;
         border-radius: 4px;
         overflow: hidden;
         min-width: 120px;
@@ -270,14 +274,14 @@
 
     .load-bar-fill {
         height: 100%;
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        background-color: #666;
         border-radius: 4px;
         transition: width 0.3s ease;
     }
 
     .percentage-text {
         font-weight: 600;
-        color: #2c3e50;
+        color: #333;
         min-width: 45px;
         text-align: right;
     }
@@ -292,28 +296,28 @@
     }
 
     .load-indicator.low-load {
-        background-color: #d4edda;
-        color: #155724;
+        background-color: #e8e8e8;
+        color: #555;
     }
 
     .load-indicator.balanced-load {
-        background-color: #d1ecf1;
-        color: #0c5460;
+        background-color: #d0d0d0;
+        color: #333;
     }
 
     .load-indicator.high-load {
-        background-color: #fff3cd;
-        color: #856404;
+        background-color: #b0b0b0;
+        color: #222;
     }
 
     .distribution-summary {
         margin-top: 1.5rem;
         padding-top: 1.5rem;
-        border-top: 1px solid #e0e6f6;
+        border-top: 1px solid #ddd;
     }
 
     .distribution-summary p {
-        color: #667eea;
+        color: #666;
         font-size: 0.9rem;
         margin: 0;
         font-weight: 500;
@@ -704,7 +708,8 @@
             flex-direction: column;
         }
 
-        .btn-back, .btn-print {
+        .btn-back,
+        .btn-print {
             width: 100%;
             text-align: center;
         }
@@ -751,8 +756,8 @@
     <!-- Header Section -->
     <div class="dashboard-header">
         <h1>Pairing Sessions Dashboard</h1>
-        
-        
+
+
         <div class="meta-info">
             <div class="meta-item">
                 <label>Inspection Center</label>
@@ -784,9 +789,9 @@
     <!-- Subject Type Badge -->
     <div class="badge-group">
         {% if has_sessions %}
-            <span class="session-type-badge session-based">Session-Based Subject ({{ sessions.count }} sessions)</span>
+        <span class="session-type-badge session-based">Session-Based Subject ({{ sessions.count }} sessions)</span>
         {% else %}
-            <span class="session-type-badge standalone">Standalone Subject</span>
+        <span class="session-type-badge standalone">Standalone Subject</span>
         {% endif %}
     </div>
 
@@ -812,217 +817,206 @@
             </thead>
             <tbody>
                 {% for room_info in room_suggestions_summary %}
-                    {% with count=room_info.total_suggestion_count %}
-                        <tr>
-                            <td class="col-room-name">{{ room_info.room_name }}</td>
-                            <td class="col-suggestions">
-                                <div class="suggestion-count-cell">
-                                    {% if count == 0 %}
-                                        <div class="count-badge low">0</div>
-                                    {% elif count <= 2 %}
-                                        <div class="count-badge low">{{ count }}</div>
-                                    {% elif count <= 5 %}
-                                        <div class="count-badge medium">{{ count }}</div>
-                                    {% else %}
-                                        <div class="count-badge high">{{ count }}</div>
-                                    {% endif %}
-                                    <span class="badge-label">of {{ total_pairing_sessions }}</span>
-                                </div>
-                            </td>
-                            <td class="col-distribution">
-                                <div class="load-distribution">
-                                    {% widthratio count total_pairing_sessions 100 as percentage %}
-                                    <div class="load-bar">
-                                        <div class="load-bar-fill" style="width: {{ percentage }}%"></div>
-                                    </div>
-                                    <span class="percentage-text">{{ percentage }}%</span>
-                                </div>
-                            </td>
-                            <td class="col-status">
-                                {% widthratio count total_pairing_sessions 100 as percentage %}
-                                {% if percentage <= 30 %}
-                                    <div class="load-indicator low-load">Low Load</div>
-                                {% elif percentage <= 60 %}
-                                    <div class="load-indicator balanced-load">Balanced</div>
-                                {% else %}
-                                    <div class="load-indicator high-load">High Load</div>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endwith %}
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <div class="distribution-summary">
-            <p>All rooms have been balanced according to the pairing algorithm. Suggestions are distributed proportionally to inspection room capacity.</p>
-        </div>
+                {% with count=room_info.total_suggestion_count %}
+                <tr>
+                    <td class="col-room-name">{{ room_info.room_name }}</td>
+                    <td class="col-suggestions">
+                        <div class="suggestion-count-cell">
+                            {% if count == 0 %}
+                            <div class="count-badge low">0</div>
+                            {% elif count <= 2 %} <div class="count-badge low">{{ count }}
+                        </div>
+                        {% elif count <= 5 %} <div class="count-badge medium">{{ count }}
     </div>
-    {% endif %}
-
-    <!-- Main Dashboard Table -->
-    {% if dashboard_rows %}
-        <div class="dashboard-section-header">
-            <h3>Pairing Sessions Overview</h3>
-        </div>
-
-        <div class="dashboard-table-wrapper">
-            <table class="dashboard-table">
-                <!-- Table Header -->
-                <thead>
-                    <tr>
-                        <!-- Fixed Columns Header -->
-                        <th colspan="2" class="fixed-header">
-                            Exam Center Details
-                        </th>
-
-                        <!-- Variable Columns Header (Sessions or Standalone) -->
-                        {% if has_sessions %}
-                            <!-- Session-Based Headers -->
-                            {% for session in sessions %}
-                                <th colspan="3" class="session-column-group-header">
-                                    {{ session.name }}
-                                    {% if session.code %}<small>({{ session.code }})</small>{% endif %}
-                                </th>
-                            {% endfor %}
-                        {% else %}
-                            <!-- Standalone Headers -->
-                            <th colspan="3" class="session-column-group-header">
-                                Standalone Pairing
-                            </th>
-                        {% endif %}
-                    </tr>
-
-                    <!-- Subheader Row -->
-                    <tr class="session-subheader">
-                        <th class="col-center-number">Center #</th>
-                        <th class="col-center-name">Center Name</th>
-
-                        {% if has_sessions %}
-                            {% for session in sessions %}
-                                <th>Envelopes</th>
-                                <th>Scripts</th>
-                                <th>Assigned Room</th>
-                            {% endfor %}
-                        {% else %}
-                            <th>Envelopes</th>
-                            <th>Scripts</th>
-                            <th>Assigned Room</th>
-                        {% endif %}
-                    </tr>
-                </thead>
-
-                <!-- Table Body -->
-                <tbody>
-                    {% for row in dashboard_rows %}
-                        <tr>
-                            <!-- Fixed Columns -->
-                            <td class="fixed-columns col-center-number">
-                                <div class="center-number">{{ row.center_number }}</div>
-                            </td>
-                            <td class="fixed-columns col-center-name">
-                                <div class="center-name">{{ row.center_name }}</div>
-                            </td>
-
-                            <!-- Variable Columns (Pairing Data) -->
-                            {% if has_sessions %}
-                                <!-- Session-Based Data -->
-                                {% for session in sessions %}
-                                    {% with session_data=row.pairing_data|first %}
-                                        {% if session_data.session_id == session.id %}
-                                            <!-- Found data for this session -->
-                                            <td class="session-data-cell">
-                                                <div class="envelope-count">{{ session_data.total_envelopes }}</div>
-                                            </td>
-                                            <td class="session-data-cell">
-                                                <div class="scripts-count">{{ session_data.total_scripts }}</div>
-                                            </td>
-                                            <td class="session-data-cell">
-                                                <div class="room-suggestion {% if session_data.suggested_room_name == 'No Data' %}no-data{% endif %}">
-                                                    {{ session_data.suggested_room_name }}
-                                                </div>
-                                            </td>
-                                        {% else %}
-                                            <!-- No data for this session -->
-                                            <td class="session-data-cell">
-                                                <div class="envelope-count">0</div>
-                                            </td>
-                                            <td class="session-data-cell">
-                                                <div class="scripts-count">0</div>
-                                            </td>
-                                            <td class="session-data-cell">
-                                                <div class="room-suggestion no-data">—</div>
-                                            </td>
-                                        {% endif %}
-                                    {% endwith %}
-                                {% endfor %}
-                            {% else %}
-                                <!-- Standalone Data -->
-                                {% with session_data=row.pairing_data|first %}
-                                    {% if session_data %}
-                                        <td class="session-data-cell">
-                                            <div class="envelope-count">{{ session_data.total_envelopes }}</div>
-                                        </td>
-                                        <td class="session-data-cell">
-                                            <div class="scripts-count">{{ session_data.total_scripts }}</div>
-                                        </td>
-                                        <td class="session-data-cell">
-                                            <div class="room-suggestion {% if session_data.suggested_room_name == 'No Data' %}no-data{% endif %}">
-                                                {{ session_data.suggested_room_name }}
-                                            </div>
-                                        </td>
-                                    {% else %}
-                                        <td colspan="3" class="session-data-cell" style="text-align: center; color: #999;">
-                                            No data
-                                        </td>
-                                    {% endif %}
-                                {% endwith %}
-                            {% endif %}
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Statistics Footer -->
-        <div class="pagination-section">
-            <p>
-                <strong>Total Exam Centers:</strong> {{ dashboard_rows|length }} | 
-                <strong>Total Pairing Sessions:</strong> {{ total_pairing_sessions }} |
-                <strong>Available Rooms:</strong> {{ available_rooms|length }}
-            </p>
-        </div>
-
     {% else %}
-        <!-- Empty State -->
-        <div class="empty-state">
-            <div class="empty-state-icon">📋</div>
-            <h4>No Pairing Sessions Found</h4>
-            <p>There are no pairing sessions to display for this inspection center.</p>
-            <p style="color: #999; font-size: 0.9rem; margin-top: 1rem;">
-                Please ensure that pairing sessions have been created and configured.
-            </p>
-            <a href="{% url 'pairing:validate_pairing' %}" class="btn btn-primary mt-3">
-                Create Pairing Sessions
-            </a>
-        </div>
+    <div class="count-badge high">{{ count }}</div>
     {% endif %}
-
-    
+    <span class="badge-label">of {{ total_pairing_sessions }}</span>
+</div>
+</td>
+<td class="col-distribution">
+    <div class="load-distribution">
+        {% widthratio count total_pairing_sessions 100 as percentage %}
+        <div class="load-bar">
+            <div class="load-bar-fill" style="width: {{ percentage }}%"></div>
+        </div>
+        <span class="percentage-text">{{ percentage }}%</span>
     </div>
+</td>
+<td class="col-status">
+    {% widthratio count total_pairing_sessions 100 as percentage %}
+    {% if percentage <= 30 %} <div class="load-indicator low-load">Low Load</div>
+        {% elif percentage <= 60 %} <div class="load-indicator balanced-load">Balanced</div>
+            {% else %}
+            <div class="load-indicator high-load">High Load</div>
+            {% endif %}
+</td>
+</tr>
+{% endwith %}
+{% endfor %}
+</tbody>
+</table>
+
+<div class="distribution-summary">
+    <p>All rooms have been balanced according to the pairing algorithm. Suggestions are distributed proportionally to
+        inspection room capacity.</p>
+</div>
+</div>
+{% endif %}
+
+<!-- Main Dashboard Table -->
+{% if dashboard_rows %}
+<div class="dashboard-section-header">
+    <h3>Pairing Sessions Overview</h3>
+</div>
+
+<div class="dashboard-table-wrapper">
+    <table class="dashboard-table">
+        <!-- Table Header -->
+        <thead>
+            <tr>
+                <!-- Fixed Columns Header -->
+                <th colspan="2" class="fixed-header">
+                    Exam Center Details
+                </th>
+
+                <!-- Variable Columns Header (Sessions or Standalone) -->
+                {% if has_sessions %}
+                <!-- Session-Based Headers -->
+                {% for session in sessions %}
+                <th colspan="3" class="session-column-group-header">
+                    {{ session.name }}
+                    {% if session.code %}<small>({{ session.code }})</small>{% endif %}
+                </th>
+                {% endfor %}
+                {% else %}
+                <!-- Standalone Headers -->
+                <th colspan="3" class="session-column-group-header">
+                    Standalone Pairing
+                </th>
+                {% endif %}
+            </tr>
+
+            <!-- Subheader Row -->
+            <tr class="session-subheader">
+                <th class="col-center-number">Center #</th>
+                <th class="col-center-name">Center Name</th>
+
+                {% if has_sessions %}
+                {% for session in sessions %}
+                <th>Envelopes</th>
+                <th>Scripts</th>
+                <th>Assigned Room</th>
+                {% endfor %}
+                {% else %}
+                <th>Envelopes</th>
+                <th>Scripts</th>
+                <th>Assigned Room</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <!-- Table Body -->
+        <tbody>
+            {% for row in dashboard_rows %}
+            <tr>
+                <!-- Fixed Columns -->
+                <td class="fixed-columns col-center-number">
+                    <div class="center-number">{{ row.center_number }}</div>
+                </td>
+                <td class="fixed-columns col-center-name">
+                    <div class="center-name">{{ row.center_name }}</div>
+                </td>
+
+                <!-- Variable Columns (Pairing Data) -->
+                {% if has_sessions %}
+                <!-- Session-Based Data -->
+                {% for session in sessions %}
+                    {% for session_data in row.pairing_data %}
+                        {% if session_data.session_id == session.id %}
+                        <!-- Found data for this session -->
+                        <td class="session-data-cell">
+                            <div class="envelope-count">{{ session_data.total_envelopes }}</div>
+                        </td>
+                        <td class="session-data-cell">
+                            <div class="scripts-count">{{ session_data.total_scripts }}</div>
+                        </td>
+                        <td class="session-data-cell">
+                            <div class="room-suggestion {% if session_data.suggested_room_name == 'No Data' %}no-data{% endif %}">
+                                {{ session_data.suggested_room_name }}
+                            </div>
+                        </td>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+                {% else %}
+                <!-- Standalone Data -->
+                {% with session_data=row.pairing_data|first %}
+                {% if session_data %}
+                <td class="session-data-cell">
+                    <div class="envelope-count">{{ session_data.total_envelopes }}</div>
+                </td>
+                <td class="session-data-cell">
+                    <div class="scripts-count">{{ session_data.total_scripts }}</div>
+                </td>
+                <td class="session-data-cell">
+                    <div
+                        class="room-suggestion {% if session_data.suggested_room_name == 'No Data' %}no-data{% endif %}">
+                        {{ session_data.suggested_room_name }}
+                    </div>
+                </td>
+                {% else %}
+                <td colspan="3" class="session-data-cell" style="text-align: center; color: #999;">
+                    No data
+                </td>
+                {% endif %}
+                {% endwith %}
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Statistics Footer -->
+<div class="pagination-section">
+    <p>
+        <strong>Total Exam Centers:</strong> {{ dashboard_rows|length }} |
+        <strong>Total Pairing Sessions:</strong> {{ total_pairing_sessions }} |
+        <strong>Available Rooms:</strong> {{ available_rooms|length }}
+    </p>
+</div>
+
+{% else %}
+<!-- Empty State -->
+<div class="empty-state">
+    <div class="empty-state-icon">📋</div>
+    <h4>No Pairing Sessions Found</h4>
+    <p>There are no pairing sessions to display for this inspection center.</p>
+    <p style="color: #999; font-size: 0.9rem; margin-top: 1rem;">
+        Please ensure that pairing sessions have been created and configured.
+    </p>
+    <a href="{% url 'pairing:validate_pairing' %}" class="btn btn-primary mt-3">
+        Create Pairing Sessions
+    </a>
+</div>
+{% endif %}
+
+
+</div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         // Optional: Add interactivity to rows on hover
         const rows = document.querySelectorAll('.dashboard-table tbody tr');
         rows.forEach(row => {
-            row.addEventListener('mouseenter', function() {
+            row.addEventListener('mouseenter', function () {
                 this.style.backgroundColor = '#f0f6ff';
             });
-            row.addEventListener('mouseleave', function() {
+            row.addEventListener('mouseleave', function () {
                 this.style.backgroundColor = '';
             });
         });
@@ -1031,10 +1025,10 @@
         const printBtn = document.createElement('button');
         printBtn.className = 'btn btn-outline-secondary btn-sm';
         printBtn.innerHTML = '🖨️ Print Dashboard';
-        printBtn.onclick = function() {
+        printBtn.onclick = function () {
             window.print();
         };
-        
+
         const headerElement = document.querySelector('.dashboard-header');
         if (headerElement && headerElement.parentElement) {
             const printContainer = document.createElement('div');
@@ -1047,7 +1041,7 @@
     // Print styles
     if (window.matchMedia) {
         const mediaQueryList = window.matchMedia('print');
-        mediaQueryList.addListener(function(mql) {
+        mediaQueryList.addListener(function (mql) {
             if (mql.matches) {
                 // Print mode
                 document.body.style.padding = '0';
@@ -1061,7 +1055,10 @@
 </script>
 
 <style media="print">
-    .btn, .pagination-section, .empty-state-icon, [style*="display: none"] {
+    .btn,
+    .pagination-section,
+    .empty-state-icon,
+    [style*="display: none"] {
         display: none !important;
     }
 

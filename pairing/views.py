@@ -1457,8 +1457,27 @@ def pairing_dashboard(request, inspection_center_id):
                 print(f"[PAIRING DASHBOARD] {center.name}: Session-based subject with {sessions.count()} sessions")
                 
                 for session in sessions:
-                    # Get pairing session for this center + session combination
-                    exam_center_reg = registrations[0]  # Get first registration (should work for all sessions)
+                    # CRITICAL FIX: For each session, find the matching CenterRegistration
+                    # Session-based subjects have separate registrations per session
+                    exam_center_reg = None
+                    for reg in registrations:
+                        # Check if this registration matches this session
+                        # If not explicitly tracked, try to find pairing session to verify
+                        temp_check = PairingSession.objects.filter(
+                            exam_center=reg,
+                            subject=inspection_center.subject,
+                            subject_session=session,
+                            exam_class=inspection_center.exam_class,
+                            exam_year=inspection_center.exam_year,
+                            inspection_center=inspection_center
+                        ).exists()
+                        if temp_check:
+                            exam_center_reg = reg
+                            break
+                    
+                    # Fallback to first registration if none found (in case registrations are multi-session)
+                    if not exam_center_reg:
+                        exam_center_reg = registrations[0]
                     
                     pairing_session = PairingSession.objects.filter(
                         exam_center=exam_center_reg,
