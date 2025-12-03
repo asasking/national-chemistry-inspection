@@ -1457,28 +1457,20 @@ def pairing_dashboard(request, inspection_center_id):
                 print(f"[PAIRING DASHBOARD] {center.name}: Session-based subject with {sessions.count()} sessions")
                 
                 for session in sessions:
-                    # CRITICAL FIX: For each session, find the matching CenterRegistration
-                    # Session-based subjects have separate registrations per session
-                    exam_center_reg = None
-                    for reg in registrations:
-                        # Check if this registration matches this session
-                        # If not explicitly tracked, try to find pairing session to verify
-                        temp_check = PairingSession.objects.filter(
-                            exam_center=reg,
-                            subject=inspection_center.subject,
-                            subject_session=session,
-                            exam_class=inspection_center.exam_class,
-                            exam_year=inspection_center.exam_year,
-                            inspection_center=inspection_center
-                        ).exists()
-                        if temp_check:
-                            exam_center_reg = reg
-                            break
+                    # For session-based subjects, the challenge is that CenterRegistration
+                    # does NOT track which sessions it's registered for.
+                    # SOLUTION: Query PairingSession directly with exam_center + subject + session
+                    # This uniquely identifies the pairing data for this center+session combination
                     
-                    # Fallback to first registration if none found (in case registrations are multi-session)
+                    # Use the first registration (they're all the same center/subject/class/year)
+                    # The session_id in the PairingSession query will differentiate the sessions
+                    exam_center_reg = registrations[0] if registrations else None
+                    
                     if not exam_center_reg:
-                        exam_center_reg = registrations[0]
+                        print(f"[PAIRING DASHBOARD] {center.name} - {session.name}: No registration found")
+                        continue
                     
+                    # Direct query by center + subject + session - no ambiguity
                     pairing_session = PairingSession.objects.filter(
                         exam_center=exam_center_reg,
                         subject=inspection_center.subject,
