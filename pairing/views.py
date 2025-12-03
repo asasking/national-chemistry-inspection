@@ -3,7 +3,7 @@ from . models import PairingSession
 from .forms import PairingSessionFormSet
 from django.views.decorators.http import require_http_methods
 
-from core.models import CenterRegistration, ExamClass, Subject
+from core.models import CenterRegistration, ExamClass, Subject, Center
 
 from core.validators import validate_inspection_center_details, get_subjects_by_exam_class_data
 from inspection.models import InspectionCenter, Session
@@ -207,7 +207,7 @@ def handle_pairing(request):
         subject=inspection_center.subject, 
         exam_class=inspection_center.exam_class
     ).exists()
-    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class) if has_sessions else None
+    sessions = Session.objects.filter(subject=inspection_center.subject, exam_class=inspection_center.exam_class).order_by('code') if has_sessions else None
     
     # Get center registrations for this subject/class/year
     center_registrations = CenterRegistration.objects.filter(
@@ -837,174 +837,139 @@ def create_or_update_pairing_session(request):
 
 
 
-
-
-
-''''
-
-    # --- PREVIOUS NON-ATOMIC IMPLEMENTATION (FOR REFERENCE) ---
-    ##########################################################################
-        # Determine if subject_session is provided
-    if not subject_session:
-        print("[PAIRING AJAX POST] Case 1: Creating/updating without subject_session")
-        print(f"[PAIRING AJAX POST] Lookup params: exam_center={exam_center_id}, subject={subject_id}, exam_class={exam_class_id}, exam_year={inspection_center.exam_year}")
-        pairing_session, created = PairingSession.objects.get_or_create(
-            exam_center=exam_center,
-            subject=subject,
-            exam_class=exam_class,
-            exam_year=inspection_center.exam_year,
-            subject_session=None,
-            defaults={
-                "num_envelopes": num_envelopes,
-                "inspection_center": inspection_center,
-            }
-        )
-        print(f"[PAIRING AJAX POST] ✅ PairingSession retrieved/created (ID: {pairing_session.id}, created: {created})")
-    else:
-        # Case 2: subject_session is NOT NULL
-        print("[PAIRING AJAX POST] Case 2: Creating/updating with subject_session")
-        print(f"[PAIRING AJAX POST] Lookup params: exam_center={exam_center_id}, subject={subject_id}, subject_session={subject_session_id}, exam_class={exam_class_id}, exam_year={inspection_center.exam_year}")
-        pairing_session, created = PairingSession.objects.get_or_create(
-            exam_center=exam_center,
-            subject=subject,
-            subject_session=subject_session,
-            exam_class=exam_class,
-            exam_year=inspection_center.exam_year,
-            defaults={
-                "num_envelopes": num_envelopes,
-                "inspection_center": inspection_center,
-            }
-        )
-        print(f"[PAIRING AJAX POST] ✅ PairingSession retrieved/created (ID: {pairing_session.id}, created: {created})")
-
-    # Update envelopes state
-    if envelopes_json:
-        print("[PAIRING AJAX POST] Processing envelope data...")
-        try:
-            parsed_data = json.loads(envelopes_json)
-            print(f"[PAIRING AJAX POST] ✅ JSON parsed successfully")
-            print(f"[PAIRING AJAX POST] Parsed data structure keys: {parsed_data.keys() if isinstance(parsed_data, dict) else 'list'}")
-            
-            # Handle both list format [...] and dict format {"envelopes": [...]}
-            if isinstance(parsed_data, dict) and "envelopes" in parsed_data:
-                envelopes_data = parsed_data["envelopes"]
-                print(f"[PAIRING AJAX POST] Extracted envelopes from dict: {len(envelopes_data)} items")
-            elif isinstance(parsed_data, list):
-                envelopes_data = parsed_data
-                print(f"[PAIRING AJAX POST] Using envelopes as list: {len(envelopes_data)} items")
-            else:
-                # Fallback or empty if structure is unexpected
-                envelopes_data = []
-                print(f"[PAIRING AJAX POST] ⚠️ Unexpected structure, using empty list")
-
-            # --- CRITICAL: MERGE LOGIC FOR COLLABORATIVE FILLING ---
-            print("[PAIRING AJAX POST] ⚠️ MERGE MODE: Merging with existing envelopes")
-            
-            # Get existing envelopes
-            existing_envelopes = pairing_session.envelopes_inspected or {'envelopes': {}}
-            if isinstance(existing_envelopes, dict) and 'envelopes' in existing_envelopes:
-                existing_envelopes_dict = existing_envelopes['envelopes']
-            else:
-                existing_envelopes_dict = {}
-            
-            print(f"[PAIRING AJAX POST] Existing envelopes count: {len(existing_envelopes_dict)}")
-            
-            # Merge new envelopes with existing ones
-            # envelopes_data can be a list or dict
-            if isinstance(envelopes_data, list):
-                # Convert list back to dict format (envelope_1, envelope_2, etc.)
-                new_envelopes_dict = {}
-                for idx, envelope in enumerate(envelopes_data, 1):
-                    new_envelopes_dict[f'envelope_{idx}'] = envelope
-                print(f"[PAIRING AJAX POST] Converted list to dict format: {len(new_envelopes_dict)} items")
-            else:
-                new_envelopes_dict = envelopes_data if isinstance(envelopes_data, dict) else {}
-            
-            # Merge: for each envelope key in the range, keep existing or use new
-            merged_envelopes = {}
-            total_num = pairing_session.num_envelopes
-            
-            for i in range(1, total_num + 1):
-                envelope_key = f'envelope_{i}'
-                
-                # If new envelope has data for this slot and it's not empty, use it
-                if envelope_key in new_envelopes_dict and new_envelopes_dict[envelope_key]:
-                    new_data = new_envelopes_dict[envelope_key]
-                    # Only update if user actually filled in something
-                    if (new_data.get('scripts') or new_data.get('inspector_initials')):
-                        merged_envelopes[envelope_key] = new_data
-                        print(f"[PAIRING AJAX POST] Envelope {i}: ✅ Using NEW data")
-                    else:
-                        # Empty submission, keep existing
-                        if envelope_key in existing_envelopes_dict:
-                            merged_envelopes[envelope_key] = existing_envelopes_dict[envelope_key]
-                            print(f"[PAIRING AJAX POST] Envelope {i}: ✅ Keeping EXISTING (new was empty)")
-                        else:
-                            merged_envelopes[envelope_key] = new_data
-                            print(f"[PAIRING AJAX POST] Envelope {i}: ℹ️ Using new (empty)")
-                # If no new data, keep existing
-                elif envelope_key in existing_envelopes_dict:
-                    merged_envelopes[envelope_key] = existing_envelopes_dict[envelope_key]
-                    print(f"[PAIRING AJAX POST] Envelope {i}: ✅ Keeping EXISTING")
-                else:
-                    # Neither old nor new - create empty placeholder
-                    merged_envelopes[envelope_key] = {
-                        'inspection_room': '',
-                        'scripts': '',
-                        'inspector_initials': '',
-                        'remark': ''
-                    }
-                    print(f"[PAIRING AJAX POST] Envelope {i}: ℹ️ Created empty placeholder")
-            
-            # --- CRITICAL ADDITION: Calculate total scripts from MERGED data ---
-            total_scripts = 0
-            print(f"[PAIRING AJAX POST] Calculating total scripts from {len(merged_envelopes)} merged envelopes...")
-            for idx, (env_key, envelope) in enumerate(merged_envelopes.items()):
-                try:
-                    scripts_val = envelope.get('scripts', 0) or 0
-                    scripts_int = int(scripts_val)
-                    total_scripts += scripts_int
-                    print(f"[PAIRING AJAX POST] {env_key}: scripts={scripts_int}, running total={total_scripts}")
-                except (ValueError, TypeError) as e:
-                    print(f"[PAIRING AJAX POST] ⚠️ {env_key}: Invalid scripts value '{envelope.get('scripts', 0)}' - {str(e)}")
-                    pass 
-            # -------------------------------------------
-            
-            print(f"[PAIRING AJAX POST] ✅ Merged total scripts: {total_scripts}")
-            pairing_session.total_scripts = total_scripts
-            pairing_session.envelopes_inspected = {"envelopes": merged_envelopes}
-            print(f"[PAIRING AJAX POST] ✅ Merged envelope data set on pairing_session")
-            
-        except json.JSONDecodeError as e:
-            print(f"[PAIRING AJAX POST] ❌ JSON decode error: {str(e)}")
-            print("="*80 + "\n")
-            return JsonResponse({"error": "Invalid envelopes JSON"}, status=400)
-
-    # CRITICAL: Only update num_envelopes if this is a NEW session
-    # If updating existing session, preserve the original num_envelopes count
-    if created:
-        pairing_session.num_envelopes = num_envelopes
-        print(f"[PAIRING AJAX POST] ✅ NEW session: Set num_envelopes: {num_envelopes}")
-    else:
-        print(f"[PAIRING AJAX POST] ℹ️ EXISTING session: Preserving original num_envelopes: {pairing_session.num_envelopes}")
-        print(f"[PAIRING AJAX POST]    (User submitted {num_envelopes}, but keeping {pairing_session.num_envelopes} from original)")
+@require_http_methods(['GET'])
+def print_pairing_sheet(request, inspection_center_id):
+    """
+    Generates a printable pairing session sheet for an inspection officer.
     
-    print("[PAIRING AJAX POST] Saving pairing_session to database...")
-    pairing_session.save()
-    print(f"[PAIRING AJAX POST] ✅ Pairing session saved successfully (ID: {pairing_session.id})")
-
-    response_data = {
-        "success": True,
-        "created": created,
-        "pairing_session_id": pairing_session.id,
-        "subject_session": pairing_session.subject_session.id if pairing_session.subject_session else None,
-        "envelopes": pairing_session.envelopes_inspected.get("envelopes", []),
-        "num_envelopes": pairing_session.num_envelopes,
-        "total_scripts": pairing_session.total_scripts,
-    }
-    print(f"[PAIRING AJAX POST] Response: {response_data}")
-    print("="*80 + "\n")
+    This view prepares data for printing the pairing sheet which is used by 
+    inspection officers to record envelope and script information during the 
+    pairing process.
     
-    return JsonResponse(response_data)
+    Sheet Structure:
+    ================
+    HEADER SECTION:
+    - Inspection Center Details (name, exam class, subject, exam year)
+    - Pairing Officer Details (room, initials) - to be filled by officer
+    - Session Information (if subject has sessions)
+    
+    TABLE STRUCTURE:
+    ================
+    Fixed Column Group (Exam Center Details):
+    - Sequential row number
+    - Center Name (from CenterRegistration)
+    - Center Number (from CenterRegistration)
+    
+    Variable Column Group (Envelope Details):
+    - Number of Envelopes (to be filled by officer)
+    - Envelope Records: Each row allows officer to write "x/n" where:
+        * x = envelope number (1 to n)
+        * n = total envelopes for that center
+        * Example: "1/5 45" means envelope 1 of 5 with 45 scripts
+    - Scripts Count (number of scripts per envelope)
+    - Remark (optional notes from officer)
+    
+    SHEET VARIANTS:
+    ================
+    1. Standalone Subjects (no sessions):
+       - Single sheet with all centers for the subject
+    
+    2. Session-based Subjects:
+       - Separate sheet per session
+       - Each sheet contains all centers registered for that session
+       - Page breaks between sessions for printing
+    
+    Arguments:
+        request: HTTP request object
+        inspection_center_id (int): ID of the InspectionCenter (determines subject, exam_class, exam_year)
+    
+    Context Data:
+        inspection_center: InspectionCenter object with subject, exam_class, exam_year, inspection_room
+        exam_centers: List of Center objects registered for this subject/class/year (ordered by Center_number, name)
+        center_registrations: CenterRegistration objects for this subject/class/year
+        has_sessions: Boolean indicating if subject has multiple sessions
+        subject_sessions: QuerySet of Session objects (if has_sessions=True)
+        pairing_officer_room: InspectionRoom object where pairing officer works (to be filled)
+        pairing_officer_initials: Officer's initials placeholder (to be filled)
+    
+    Template: pairing_session_print_sheet.html
+    """
+    print("\n" + "="*80)
+    print("[PRINT PAIRING SHEET] Request received")
+    print(f"[PRINT PAIRING SHEET] inspection_center_id: {inspection_center_id}")
+    
+    try:
+        # Get the inspection center (this determines subject, exam_class, exam_year)
+        inspection_center = get_object_or_404(InspectionCenter, id=inspection_center_id)
+        print(f"[PRINT PAIRING SHEET] ✅ Inspection center found: {inspection_center}")
+        
+        # Get all exam centers registered for this subject, exam_class, and exam_year
+        # These will be the rows in the pairing sheet
+        exam_centers = Center.objects.filter(
+            registrations__subject=inspection_center.subject,
+            registrations__exam_class=inspection_center.exam_class,
+            registrations__exam_year=inspection_center.exam_year
+        ).distinct().order_by('Center_number', 'name')
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Found {exam_centers.count()} exam centers")
+        
+        # Check if subject has multiple sessions
+        # If yes, we'll print separate sheets per session
+        subject_sessions = Session.objects.filter(
+            subject=inspection_center.subject,
+            exam_class=inspection_center.exam_class
+        ).order_by('code')
+        has_sessions = subject_sessions.exists()
+        
+        print(f"[PRINT PAIRING SHEET] Subject has sessions: {has_sessions}")
+        print(f"[PRINT PAIRING SHEET] Number of sessions: {subject_sessions.count() if has_sessions else 0}")
+        
+        # Get all center registrations for this subject/class/year
+        # These provide the mapping of centers and registered candidate counts
+        center_registrations = CenterRegistration.objects.filter(
+            subject=inspection_center.subject,
+            exam_class=inspection_center.exam_class,
+            exam_year=inspection_center.exam_year
+        ).select_related('center')
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Found {center_registrations.count()} center registrations")
+        
+        # Create a mapping of center_id to CenterRegistration objects for template access
+        # This allows template to access both Center data and registered_candidates count
+        center_reg_map = {reg.center_id: reg for reg in center_registrations}
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Center registration map created")
+        
+        # Build context for template
+        context = {
+            # Core inspection center data (defines the sheet)
+            'inspection_center': inspection_center,
+            
+            # Center details (table rows)
+            'exam_centers': exam_centers,
+            'center_registrations': center_reg_map,
+            
+            # Session information (determines sheet variant)
+            'has_sessions': has_sessions,
+            'subject_sessions': subject_sessions if has_sessions else None,
+            
+            # Pairing officer details (to be filled on printed sheet)
+            # These are placeholders - the officer fills them manually or via form
+            'pairing_officer_room': None,  # Officer selects their inspection room
+            'pairing_officer_initials': '',  # Officer writes initials
+        }
+        
+        print(f"[PRINT PAIRING SHEET] ✅ Context prepared with {len(context)} items")
+        print("="*80 + "\n")
+        
+        return render(request, 'pairing_session_print_sheet.html', context)
+    
+    except Exception as e:
+        print(f"[PRINT PAIRING SHEET] ❌ Error: {str(e)}")
+        print("="*80 + "\n")
+        import traceback
+        traceback.print_exc()
+        
+        messages.error(request, f'Error generating pairing sheet: {str(e)}')
+        return redirect(reverse('pairing:validate_pairing'))
 
-'''

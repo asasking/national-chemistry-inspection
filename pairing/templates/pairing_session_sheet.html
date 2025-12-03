@@ -243,7 +243,7 @@
 
         <div class="table-controls mb-3">
             <span class="ms-3 text-muted">Total Centers: {{ center_registrations.count }}</span>
-            <a href="#" class="btn btn-secondary ms-3" target="_blank">Print Sheet</a>
+            <a href="{% url 'pairing:print_pairing_sheet' inspection_center.id %}" class="btn btn-secondary ms-3" target="_blank">Print Sheet</a>
         </div>
 
         <div class="table-wrapper">
