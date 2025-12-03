@@ -973,3 +973,13 @@ def print_pairing_sheet(request, inspection_center_id):
         messages.error(request, f'Error generating pairing sheet: {str(e)}')
         return redirect(reverse('pairing:validate_pairing'))
 
+def suggest_best_matching_room(request, pairing_session_id, inspection_room_id):
+    """
+    the ajax view to respond to the dashboard suggetsing the best room for 
+    collecting all the envelopes for a given pairing session.
+    this is to base on the following criteria:
+    .the inspection_room with more envelopes of the given pairingsession.
+    .the inspection_room with less matching envelopes for other pairing sessions, it shouuld be preferred if
+    the one room matching the 1st sriteria will overflow.
+    .bring about balance so as the matching inspection_rooms gets almost equal distribution of the pairing_sessions
+    """
